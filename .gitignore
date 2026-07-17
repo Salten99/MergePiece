@@ -1,0 +1,9 @@
+# OS cruft
+.DS_Store
+__MACOSX/
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+*.swp

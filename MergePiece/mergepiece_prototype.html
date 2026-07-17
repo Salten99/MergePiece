@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Merge Piece — Merge Prototype</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="title-row">
+      <div class="title-with-avatar">
+        <canvas id="headerAvatarCanvas" class="header-avatar"></canvas>
+        <div>
+          <h1>Merge Piece</h1>
+          <div class="subtitle" id="subtitle-text">Merge of the Free Seas</div>
+        </div>
+      </div>
+      <nav class="header-nav" id="headerNav"></nav>
+    </div>
+    <div class="currencies">
+      <div class="currency"><span class="dot gold">G</span><span class="val" id="gold-val">0</span></div>
+      <div class="currency"><span class="dot renown">R</span><span class="val" id="renown-val">0</span></div>
+      <div class="currency"><span class="dot ledger">L</span><span class="val" id="ledger-val">0</span></div>
+      <div class="currency"><span class="dot power">⚔</span><span class="val" id="power-val">0</span></div>
+      <div class="currency"><span class="dot bounty">$</span><span class="val" id="bounty-val">0</span></div>
+    </div>
+  </header>
+
+  <div class="rope-divider"></div>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="main"></main>
+</div>
+
+<div id="toast"></div>
+
+<!--
+  The game used to be one giant inline <script>. It's now split into
+  small files under js/, one per system/screen — e.g. want to change how
+  the Shop looks? Open js/render-shop-logbook.js. Want to change Shop
+  prices or rotation? Open js/shop-data.js. Load order below matters:
+  each "-data.js" file defines config/state that later files read, and
+  init.js (which draws the very first frame) must always load last.
+-->
+<script src="js/theme.js"></script>
+<script src="js/fruit-data.js"></script>
+<script src="js/worldmap-data.js"></script>
+<script src="js/combat-data.js"></script>
+<script src="js/items-data.js"></script>
+<script src="js/avatar-data.js"></script>
+<script src="js/flag-data.js"></script>
+<script src="js/shop-data.js"></script>
+<script src="js/crew-data.js"></script>
+<script src="js/ship-data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/render-shell.js"></script>
+<script src="js/render-character.js"></script>
+<script src="js/render-merge.js"></script>
+<script src="js/render-crew-ship.js"></script>
+<script src="js/render-fleet-home.js"></script>
+<script src="js/render-shop-logbook.js"></script>
+<script src="js/render-worldmap.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/init.js"></script>
+</body>
+</html>

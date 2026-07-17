@@ -1,0 +1,46 @@
+Category,Filename,Item / Role Name,Status,Suggested Art Source,Confidence,Notes
+Crew,icon_crew_captain.png,Captain,Missing,avedeto-pixel-art-10216725_1920.png (eyepatch icon) or Raven Fantasy Icons (tricorn hat),Browse pack,Pirate item sheet has an eyepatch icon that reads well as "Captain"
+Crew,icon_crew_first_mate.png,First Mate,Missing,Raven Fantasy Icons,Browse pack,Look for a sailor/bandana head icon in the 16x16 or 32x32 sheet
+Crew,icon_crew_navigator.png,Navigator,Missing,lesiakower-compass-7505355_1920.png,Exact file identified,Single compass icon - crop square and shrink
+Crew,icon_crew_sniper.png,Sniper,Missing,Raven Fantasy Icons or File.png (sword sheet is wrong weapon type),Browse pack,Need a musket/rifle icon - check Raven's weapons rows
+Crew,icon_crew_chef.png,Chef,Missing,keinianz-pixel-art-5724645_1920.jpg (fruit sheet) or Raven Fantasy Icons (cooking pot),Browse pack,Fruit sheet has 10 individual fruits if a specific food reads better than a pot/pan
+Crew,icon_crew_doctor.png,Doctor,Missing,keinianz-pixel-art-5724647_1920.jpg (medical sheet) or lesiakower-medical-7410381_1920.png,Exact file identified,Medical sheet has a first-aid kit icon that crops out cleanly; lesiakower-medical is a single ready-made kit icon
+Crew,icon_crew_archaeologist.png,Archaeologist,Missing,Raven Fantasy Icons,Browse pack,Look for a shovel/idol/artifact icon
+Crew,icon_crew_shipwright.png,Shipwright,Missing,Raven Fantasy Icons,Browse pack,Look for a hammer or tools icon
+Crew,icon_crew_musician.png,Musician,Missing,Raven Fantasy Icons,Browse pack,Look for a lute/instrument icon
+Crew,icon_crew_helmsman.png,Helmsman,Missing,Raven Fantasy Icons,Browse pack,Look for a ship's wheel icon (separate crop from icon_ship_wheel so they can differ slightly)
+Treasure,icon_treasure_coinage.png,Coinage,Missing,avedeto-pixel-art-10216725_1920.png (gold coins icon),Exact file identified,Pirate item sheet has a 3-coin pile icon
+Treasure,icon_treasure_gemstones.png,Gemstones,Missing,keinianz-diamond-5724650_1920.jpg,Exact file identified,15-gem/ore/bar sheet - pick one gem (e.g. the diamond or ruby)
+Treasure,icon_treasure_silks.png,Silks,Missing,Raven Fantasy Icons,Browse pack,Look for folded cloth/fabric bolt icon
+Treasure,icon_treasure_spice.png,Spice,Missing,Raven Fantasy Icons,Browse pack,Look for a spice jar/pouch icon
+Treasure,icon_treasure_weapons.png,Weapons,Missing,avedeto-pixel-art-10216725_1920.png (cutlass icon) or File.png (sword sheet),Exact file identified,Pirate item sheet's crossed-cutlass-and-gold icon is a strong direct fit
+Treasure,icon_treasure_idols.png,Idols,Missing,Raven Fantasy Icons,Browse pack,Look for a statue/totem icon
+Treasure,icon_treasure_musicboxes.png,Music Boxes,Missing,Raven Fantasy Icons,Browse pack,Look for a small chest/box icon and reuse with a note motif
+Treasure,icon_treasure_trinkets.png,Trinkets,Missing,Raven Fantasy Icons,Browse pack,Look for a ring/jewelry icon
+Treasure,icon_treasure_charts.png,Charts,Missing,avedeto-pixel-art-10216725_1920.png (scroll icon),Exact file identified,Pirate item sheet's rolled scroll/bottle icon
+Treasure,icon_treasure_ledger_pages.png,Ledger Pages,Missing,Raven Fantasy Icons,Browse pack,Look for a book/paper icon (distinct from the charts scroll)
+Ship,icon_ship_hull.png,Hull,Missing,Raven Fantasy Icons,Browse pack,No exact match seen yet - look for a wood plank/shield icon
+Ship,icon_ship_sails.png,Sails,Missing,Raven Fantasy Icons,Browse pack,Look for a cloth/sail icon
+Ship,icon_ship_cannons.png,Cannons,Missing,Raven Fantasy Icons,Browse pack,Large icon set likely has a cannon somewhere in the weapons rows
+Ship,icon_ship_wheel.png,Wheel,Missing,Raven Fantasy Icons,Browse pack,Look for a ship's wheel icon
+Ship,icon_ship_anchor.png,Anchor,Missing,avedeto-pixel-art-10216725_1920.png (anchor+hook icon),Exact file identified,Pirate item sheet's anchor icon
+Ship,icon_ship_figurehead.png,Figurehead,Missing,None found - likely needs custom art,No match,Nothing in the downloaded packs resembles a ship figurehead
+Ship,icon_ship_crowsnest.png,Crow's Nest,Missing,None found - likely needs custom art,No match,Nothing in the downloaded packs resembles a crow's nest
+Ship,icon_ship_cargohold.png,Cargo Hold,Missing,Raven Fantasy Icons,Browse pack,Look for a crate/chest icon
+Ship,icon_ship_rigging.png,Rigging,Missing,Raven Fantasy Icons,Browse pack,Look for a rope/coil icon
+Ship,icon_ship_ensign.png,Ensign,Missing,avedeto-pixel-art-10216725_1920.png (jolly roger flag icon),Exact file identified,Pirate item sheet's black flag icon
+Supplies,icon_supplies_rations.png,Rations,Missing,avedeto-pixel-art-10216725_1920.png (barrel icon) or keinianz-pixel-art-5724645_1920.jpg (fruit),Exact file identified,Pirate item sheet's barrel icon reads well as general rations
+Supplies,icon_supplies_medical.png,Medical,Missing,keinianz-pixel-art-5724647_1920.jpg or lesiakower-medical-7410381_1920.png,Exact file identified,Same medical sheet as icon_crew_doctor - use a different icon from the sheet (e.g. bandage roll) so the two look distinct
+Supplies,icon_supplies_armaments.png,Armaments,Missing,Raven Fantasy Icons or File.png,Browse pack,Look for cannonballs/ammo icon
+Supplies,icon_supplies_repair.png,Repair,Missing,Raven Fantasy Icons,Browse pack,Look for a hammer/wrench icon (distinct from icon_crew_shipwright)
+Supplies,icon_supplies_freshwater.png,Freshwater,Missing,Raven Fantasy Icons,Browse pack,Look for a water barrel/bottle icon
+Supplies,icon_supplies_gunpowder.png,Gunpowder,Missing,Raven Fantasy Icons,Browse pack,Look for a powder keg icon
+Supplies,icon_supplies_rigging_stock.png,Rigging Stock,Missing,Raven Fantasy Icons,Browse pack,Look for a rope coil icon (distinct from icon_ship_rigging)
+Supplies,icon_supplies_tools.png,Tools,Missing,Raven Fantasy Icons,Browse pack,Look for a toolbox icon
+Supplies,icon_supplies_canvas.png,Canvas,Missing,Raven Fantasy Icons,Browse pack,Look for a folded cloth roll icon
+Supplies,icon_supplies_spirits.png,Spirits,Missing,pikura-wine-bottle-6124540_1920.png or Raven Fantasy Icons,Browse pack,Not yet viewed directly - check it's a rum/wine bottle before using
+
+NON-ICON ART (separate from this checklist - these are full scene paintings, not 64x64 icons),,,,,,
+Ship dock scene,assets/ship/*.png (11 files),Ship Tab background + parts,Missing,None found in art/ - no ship dock or hull illustration in any pack,No match,Needs custom art or a different pack
+Crew quarters,assets/crew_room/room_1-4.png,Crew Tab background,Missing,None found in art/ - no ship interior/cabin illustration in any pack,No match,Needs custom art or a different pack
+Island scenes,assets/islands/*.png (10 files),World Map detail scenes,Missing,"anciee-mountain, lesiakower-castle, lesiakower-tree, pikura-house/cactus as raw material only",Needs compositing,No ready-made landscape scenes at the needed 280x160 size; these are single objects/icons, not painted backdrops
