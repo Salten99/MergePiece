@@ -7,11 +7,10 @@ let state = {
   bounty: 0, // permanent — earned by claiming islands (winning their boss fight) and waypoint feats; drives bountyLevel()
   islandsReady: 0,
   activeTab: 'avatar', // Character tab — shown first on a fresh start, always reachable afterward to re-edit
-  characterSubTab: 'edit', // 'edit' or 'view' — which half of the Character screen is showing
   playerName: '', // the player's own name — they're the Captain
   crewName: '', // name of the player's whole crew
   shipName: '', // name of the ship currently under construction; seeds the Fleet entry once launched
-  avatar: { build:'lean', skin:'fair', hair:'crop', hat:'bandana', outfit:'vest', heightScale:1, weapon:null }, // starter pieces only
+  avatar: { build:'type1', hair:'crop', hat:'bandana', outfit:'vest', heightScale:1, weapon:null, hairColor:null, eyeColor:null }, // starter pieces only. build is one of AVATAR.builds (Body Type 1-8, see avatar-data.js) — no separate skin tone, each body type's art carries its own fixed tone. hairColor/eyeColor are hue-rotate degrees (0-360) or null for the art's original baked-in color — see recolorFilter() in avatar-data.js
   ownedWeapons: {}, // weaponKey -> true, bought from the Shop
   purchasedWardrobe: { hair:{}, hat:{}, outfit:{} }, // category -> optKey -> true, bought early from the Shop
   // roleKey -> {hair, hat, outfit} — every crew member (captain included)
@@ -20,7 +19,8 @@ let state = {
   // player's own avatar). Lazily created — see crewWardrobeFor() in
   // crew-data.js; absent here just means "still on starter pieces."
   crewWardrobe: {},
-  crewCustomizeKey: null, // roleKey currently expanded on the Crew tab, or null
+  crewCustomizeKey: null, // roleKey whose wardrobe popup is open (Crew tab or Character tab), or null
+  wardrobeSubcategory: null, // 'hair'|'hat'|'outfit'|'weapon'|null — which slot's own picker popup is open, nested on top of the wardrobe popup above
   shipSubTab: 'parts', // 'parts' or 'flag' — which half of the Ship screen is showing
   ownedShipTrim: {}, // trimKey -> true, bought from the Shop
   shipTrim: null, // currently applied hull trim color, or null for none
@@ -73,8 +73,12 @@ let state = {
     waypointsResolved: {}, // "fromId>toId" -> true, once that leg's event is resolved
     orderPoints: {}, // islandId -> accumulated points from fulfilled orders
     activeWaypoint: null, // {edgeKey, event} — waypoint currently showing its choice panel
-    bossDefeated: {}, // islandId -> true once that island's mini-boss fight is won ("claimed")
+    pendingIslandVisit: null, // {sectionKey, islandId} — set when Explore paused on an unresolved waypoint; completed once that choice is made (see resolveWaypointChoice() in worldmap-data.js)
+    bossDefeated: {}, // islandId -> true once that island's mini-boss fight is won, OR (for islands with no boss) its Orders reward claimed — see claimIslandReward() in worldmap-data.js
     lastFight: null, // {islandId, enemyName, enemyHp, enemyMaxHp, partyHp, partyMaxHp, log, won, reward} — most recent fight, for the results panel
+    arrivalPopup: null, // islandId — drives the "here's what's rumored to be here" popup shown once on first Explore, before any Orders are fulfilled
+    storyStage: {}, // islandId -> 0-3, how many of a hasBoss island's story beats have been revealed via fulfillOrder()
+    allyRecruit: null, // {islandId, candidateId} — set after winning a hasBoss island's fight, while that island's ally is still waiting to be asked to join (see renderIslandBossFight() in render-worldmap.js)
   },
   inventory: [], // {id, name, source} — items found on islands, sold at the Shop
   recruitCandidates: [], // {id, name, roleKey, roleLabel, source} — met on islands, awaiting Recruit/Dismiss on the Crew tab
@@ -117,11 +121,20 @@ function loadGame(){
     if(!state.crewBounty) state.crewBounty = { captain: 0 };
     if(!state.crewWardrobe) state.crewWardrobe = {};
     if(state.crewCustomizeKey===undefined) state.crewCustomizeKey = null;
+    if(state.wardrobeSubcategory===undefined) state.wardrobeSubcategory = null;
+    if(state.avatar.hairColor===undefined) state.avatar.hairColor = null;
+    if(state.avatar.eyeColor===undefined) state.avatar.eyeColor = null;
+    if(!AVATAR.builds.find(b=>b.key===state.avatar.build)) state.avatar.build = 'type1'; // saves from before the Body Type art rework (old keys: slight/lean/sturdy/broad)
+    if(state.avatar.skin!==undefined) delete state.avatar.skin; // Skin Tone picker removed — body art now carries its own fixed tone
     if(!state.bounty) state.bounty = 0;
     if(!state.worldMap.bossDefeated) state.worldMap.bossDefeated = {};
     if(!state.worldMap.visited.sr_home) state.worldMap.visited.sr_home = true; // saves from before Home Port existed
     if(!state.worldMap.lastVisitedIslandId) state.worldMap.lastVisitedIslandId = 'sr_home';
     if(state.worldMap.lastFight===undefined) state.worldMap.lastFight = null;
+    if(state.worldMap.pendingIslandVisit===undefined) state.worldMap.pendingIslandVisit = null;
+    if(state.worldMap.arrivalPopup===undefined) state.worldMap.arrivalPopup = null;
+    if(!state.worldMap.storyStage) state.worldMap.storyStage = {};
+    if(state.worldMap.allyRecruit===undefined) state.worldMap.allyRecruit = null;
     if(!state.fruitsFound) state.fruitsFound = {};
     if(!state.crewFruit) state.crewFruit = {};
     if(!state.unclaimedFruitIds) state.unclaimedFruitIds = [];

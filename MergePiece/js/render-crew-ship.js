@@ -13,11 +13,22 @@ function renderCrewVisual(){
     const best = bestEverTier('crew', c.key);
     const recruited = !!state.crewRecruited[c.key];
     const portrait = document.createElement('div');
-    portrait.className = 'crew-room-portrait' + (recruited ? ' recruited':'');
+    portrait.className = 'crew-room-portrait' + (recruited ? ' recruited':'') + (pos.key==='captain' ? ' captain-portrait' : '');
     portrait.style.left = pos.x+'%';
     portrait.style.top = pos.y+'%';
     portrait.style.setProperty('--portrait-scale', pos.scale || 1);
-    portrait.innerHTML = classIconHtml('crew', c.key, c.letter, 'portrait');
+    if(recruited){
+      // Show the actual character each role was built with (the captain's
+      // own created look, or a recruited crew member's role-derived one —
+      // see choicesForCustomize()) standing in the room, instead of the
+      // flat class-icon badge unrecruited berths still use below.
+      const canvas = document.createElement('canvas');
+      canvas.className = 'crew-room-avatar';
+      portrait.appendChild(canvas);
+      drawAvatarOnCanvas(canvas, choicesForCustomize(c.key));
+    } else {
+      portrait.innerHTML = classIconHtml('crew', c.key, c.letter, 'portrait');
+    }
     portrait.title = `${c.label}${recruited ? ' — '+(best ? TRACKS.crew.rankPrefixes[best-1] : 'Recruited, awaiting first merge') : ' (not recruited)'}`;
     room.appendChild(portrait);
   });
@@ -129,20 +140,56 @@ function renderCrew(){
       <div class="hb-card-rank">${rankText}</div>
       ${recruited && bounty>0 ? `<div class="hb-card-rank">💰 ${fmt(bounty)} Bounty</div>` : ''}
       ${fruitKey ? `<div class="hb-card-rank">🍈 ${fruitByKey(fruitKey).name}</div>` : ''}
-      ${recruited ? `<div class="hb-card-rank">🎨 Customize</div>` : ''}`;
-    if(recruited){
+      ${recruited && !isCaptain ? `<div class="hb-card-rank">🎨 Customize</div>` : ''}
+      ${isCaptain ? `<div class="hb-card-rank">Edit from the Character tab</div>` : ''}`;
+    if(recruited && !isCaptain){
       card.style.cursor = 'pointer';
-      card.onclick = ()=>{ state.crewCustomizeKey = state.crewCustomizeKey===c.key ? null : c.key; renderAll(); };
+      card.onclick = ()=>{ state.crewCustomizeKey = c.key; renderAll(); };
     }
     grid.appendChild(card);
   });
   wrap.appendChild(grid);
 
-  if(state.crewCustomizeKey && state.crewRecruited[state.crewCustomizeKey]){
-    wrap.appendChild(renderCrewCustomizePanel(state.crewCustomizeKey));
-  }
-
   main.appendChild(wrap);
+}
+
+// Wardrobe customize popup — pulled out of the normal tab flow into
+// #modalRoot (see mergepiece_prototype.html), so it overlays whichever tab
+// is actually active instead of only ever showing inline on the Crew tab.
+// Reachable from the Crew tab (click any recruited card, Captain
+// included) and from the Character tab's "Customize Wardrobe" button.
+function renderCustomizeModal(){
+  const root = document.getElementById('modalRoot');
+  if(!root) return;
+  root.innerHTML = '';
+  if(!state.crewCustomizeKey || !state.crewRecruited[state.crewCustomizeKey]) return;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.onclick = (e)=> { if(e.target===overlay){ state.crewCustomizeKey = null; state.wardrobeSubcategory = null; renderAll(); } };
+
+  const panel = document.createElement('div');
+  panel.className = 'modal-panel';
+  panel.appendChild(renderCrewCustomizePanel(state.crewCustomizeKey));
+  overlay.appendChild(panel);
+
+  root.appendChild(overlay);
+
+  // The per-slot picker (see renderWardrobeSlotPopup()) stacks as a
+  // second overlay on top of the one above, rather than replacing it —
+  // later in the DOM paints on top at the same z-index, so this just
+  // works without needing a separate stacking layer.
+  const subContent = renderWardrobeSlotPopup(state.crewCustomizeKey);
+  if(subContent){
+    const subOverlay = document.createElement('div');
+    subOverlay.className = 'modal-overlay';
+    subOverlay.onclick = (e)=> { if(e.target===subOverlay){ state.wardrobeSubcategory = null; renderAll(); } };
+    const subPanel = document.createElement('div');
+    subPanel.className = 'modal-panel';
+    subPanel.appendChild(subContent);
+    subOverlay.appendChild(subPanel);
+    root.appendChild(subOverlay);
+  }
 }
 
 function renderUnclaimedFruits(){
@@ -199,53 +246,139 @@ function renderUnclaimedFruits(){
   return section;
 }
 
+// choicesFor()/wardrobeSlots() are shared by both the main changing-room
+// panel and its per-slot sub-popup below, so the two stay in sync about
+// what "this role's current appearance/slots" even means.
+function choicesForCustomize(roleKey){
+  // Captain is you — use your own real build/color choices from the
+  // Character tab, not the hashed placeholder every other role gets (see
+  // crewAppearanceBase()), so the preview actually matches how you look
+  // everywhere else instead of showing a stranger.
+  const isCaptain = roleKey==='captain';
+  const base = isCaptain ? { build: state.avatar.build } : crewAppearanceBase(roleKey);
+  const wardrobe = crewWardrobeFor(roleKey);
+  return { ...base, ...wardrobe, heightScale:1,
+    hairColor: isCaptain ? state.avatar.hairColor : null,
+    eyeColor: isCaptain ? state.avatar.eyeColor : null };
+}
+
+// Body Type, Height, and Hair Color are already captain-only (no crew UI
+// ever touches state.avatar.build/heightScale/hairColor — crew get a
+// fixed hashed build from crewAppearanceBase() instead). Hair STYLE is
+// the one body-cosmetic option that used to be crew-editable too; it's
+// captain-only here now so crew can only ever change what they're
+// wearing (Hat, Outfit) — plus Weapon, which is a combat loadout choice
+// rather than a cosmetic one, so it stays crew-editable.
+function wardrobeSlotsFor(roleKey, wardrobe){
+  const slots = [];
+  if(roleKey==='captain'){
+    slots.push({ key:'hair', icon:'💇', label:'Hair', current: AVATAR.hair.find(o=>o.key===wardrobe.hair) });
+  }
+  slots.push({ key:'hat', icon:'👒', label:'Hat', current: AVATAR.hats.find(o=>o.key===wardrobe.hat) });
+  slots.push({ key:'outfit', icon:'👕', label:'Outfit', current: AVATAR.outfits.find(o=>o.key===wardrobe.outfit) });
+  if(roleKey!=='captain'){
+    slots.push({ key:'weapon', icon:'🗡️', label:'Weapon', current: wardrobe.weapon && WEAPON_POOL.find(w=>w.key===wardrobe.weapon) });
+  }
+  return slots;
+}
+
+// The "changing room" — character centered over the changing_room.png
+// backdrop (assets/character/), with one icon button per customizable
+// slot instead of every option's full swatch row inline. Clicking a slot
+// opens renderWardrobeSlotPopup() as a second, stacked popup (see
+// renderCustomizeModal() in render-worldmap.js) rather than expanding in
+// place — closer to actually opening a wardrobe/drawer for one thing at a
+// time than scrolling a long page of every option at once.
 function renderCrewCustomizePanel(roleKey){
   const cls = TRACKS.crew.classes.find(c=>c.key===roleKey);
   const wrap = document.createElement('div');
-  wrap.className = 'character-frame';
-  wrap.style.marginTop = '16px';
+  wrap.className = 'character-frame changing-room';
 
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'install-btn back-to-main-btn';
   closeBtn.textContent = '← Close';
-  closeBtn.onclick = ()=>{ state.crewCustomizeKey = null; renderAll(); };
+  closeBtn.onclick = ()=>{ state.crewCustomizeKey = null; state.wardrobeSubcategory = null; renderAll(); };
   wrap.appendChild(closeBtn);
 
   const head = document.createElement('div');
   head.innerHTML = `<div class="hb-title">🎨 Customize ${cls.label}</div>
-    <div class="hb-sub">Only wardrobe you've already unlocked on your own Character tab is available here — every crew member shares the same unlocked pieces.</div>`;
+    <div class="hb-sub">Click a piece to see what's available. Anything worn by a crew member, bought from the Shop, or found in a haul is shared — every crew member (and you) can wear it, no limit.</div>`;
   wrap.appendChild(head);
 
-  const base = crewAppearanceBase(roleKey);
+  const isCaptain = roleKey==='captain';
   const wardrobe = crewWardrobeFor(roleKey);
-  const choices = { ...base, ...wardrobe, heightScale:1 };
+  const choices = choicesForCustomize(roleKey);
 
   const frame = document.createElement('div');
-  frame.className = 'avatar-canvas-frame';
+  frame.className = 'avatar-canvas-frame changing-room-canvas-frame';
   const previewCanvas = document.createElement('canvas');
   previewCanvas.className = 'avatar-canvas';
   frame.appendChild(previewCanvas);
   wrap.appendChild(frame);
   drawAvatarOnCanvas(previewCanvas, choices);
 
-  wrap.appendChild(buildSwatchRow('Hair', AVATAR.hair, wardrobe.hair, 'hair', (key)=>{
-    setCrewWardrobe(roleKey, 'hair', key); renderAll();
-  }, choices));
-  wrap.appendChild(buildSwatchRow('Hat', AVATAR.hats, wardrobe.hat, 'hat', (key)=>{
-    setCrewWardrobe(roleKey, 'hat', key); renderAll();
-  }, choices));
-  wrap.appendChild(buildSwatchRow('Outfit', AVATAR.outfits, wardrobe.outfit, 'outfit', (key)=>{
-    setCrewWardrobe(roleKey, 'outfit', key); renderAll();
-  }, choices));
+  const iconRow = document.createElement('div');
+  iconRow.className = 'wardrobe-icon-row';
+  wardrobeSlotsFor(roleKey, wardrobe).forEach(slot=>{
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'wardrobe-icon-btn' + (state.wardrobeSubcategory===slot.key ? ' active' : '');
+    btn.innerHTML = `<span class="wardrobe-icon-glyph">${slot.icon}</span><span class="wardrobe-icon-label">${slot.label}</span><span class="wardrobe-icon-current">${slot.current ? slot.current.label : 'None'}</span>`;
+    btn.onclick = ()=>{ state.wardrobeSubcategory = state.wardrobeSubcategory===slot.key ? null : slot.key; renderAll(); };
+    iconRow.appendChild(btn);
+  });
+  wrap.appendChild(iconRow);
 
-  if(roleKey==='captain'){
+  if(isCaptain){
     const note = document.createElement('div');
     note.className = 'hint-chip';
-    note.textContent = 'Your own weapon is managed from the Character tab, not here.';
+    note.style.marginTop = '10px';
+    note.textContent = 'Your own weapon and hair color are managed from the Character tab, not here.';
     wrap.appendChild(note);
-  } else {
+  }
+
+  return wrap;
+}
+
+// The "open one drawer" popup a wardrobe-icon click opens — just that
+// slot's picker (same buildSwatchRow()/weapon section/hue slider content
+// that used to sit inline in the panel above, unchanged otherwise). Returns
+// null when nothing should be showing, so the caller (renderCustomizeModal
+// in render-worldmap.js) knows not to render a second overlay at all.
+function renderWardrobeSlotPopup(roleKey){
+  const sub = state.wardrobeSubcategory;
+  if(!sub) return null;
+  const isCaptain = roleKey==='captain';
+  const wardrobe = crewWardrobeFor(roleKey);
+  const choices = choicesForCustomize(roleKey);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'character-frame';
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'install-btn back-to-main-btn';
+  closeBtn.textContent = '← Back';
+  closeBtn.onclick = ()=>{ state.wardrobeSubcategory = null; renderAll(); };
+  wrap.appendChild(closeBtn);
+
+  if(sub==='hair' && isCaptain){
+    wrap.appendChild(buildSwatchRow('Hair', AVATAR.hair, wardrobe.hair, 'hair', (key)=>{
+      setCrewWardrobe(roleKey, 'hair', key); renderAll();
+    }, choices));
+  } else if(sub==='hat'){
+    wrap.appendChild(buildSwatchRow('Hat', AVATAR.hats, wardrobe.hat, 'hat', (key)=>{
+      setCrewWardrobe(roleKey, 'hat', key); renderAll();
+    }, choices));
+  } else if(sub==='outfit'){
+    wrap.appendChild(buildSwatchRow('Outfit', AVATAR.outfits, wardrobe.outfit, 'outfit', (key)=>{
+      setCrewWardrobe(roleKey, 'outfit', key); renderAll();
+    }, choices));
+  } else if(sub==='weapon' && !isCaptain){
     wrap.appendChild(renderCrewWeaponSection(roleKey, wardrobe));
+  } else {
+    return null;
   }
 
   return wrap;

@@ -82,6 +82,17 @@ Supplies sub-page, then the island's own Orders panel).
   icon_supplies_canvas.png
   icon_supplies_spirits.png
 
+TIER-SPECIFIC ART (optional, merge tiles only)
+-------------------------------------------------
+Merge-tile icons (only — Crew/Ship/Logbook cards always use the plain
+per-class file above) will use icon_<track>_<key>_<tier>.png instead,
+if present, tier being 1-8. Fresh Water is the first to actually use
+this — icon_supplies_freshwater_1.png (Cracked Waterskin) through
+icon_supplies_freshwater_8.png (The Last Well) — so a tile's icon now
+grows with its rank instead of staying static. Any other class can opt
+into the same treatment by just adding its own 8 files; nothing needs
+to change in code.
+
 GETTING STARTED
 ----------------
 Draw icon_crew_captain.png first and refresh — you'll see it appear

@@ -11,8 +11,8 @@
        a fruit, or might not — that's decided at recruit time, not
        forced. The player's own Captain is just another crew member for
        this system (see Character tab).
-     - Fruits turn up rarely among treasure hauls (see visitIsland() in
-       worldmap-data.js). Finding one reveals its full power immediately
+     - Fruits turn up rarely among treasure hauls (see completeIslandVisit()
+       in worldmap-data.js). Finding one reveals its full power immediately
        — no mystery box, no "eat it and find out."
      - A found-but-uneaten fruit can be OFFERED to any crew member who
        doesn't already have one; that member can refuse (see

@@ -36,3 +36,14 @@ function classIconHtml(track, classKey, letter, sizeClass){
   </span>`;
 }
 
+// Merge-tile icons: try a tier-specific file first (icon_<track>_<classKey>_
+// <tier>.png — currently only Supplies > Fresh Water ships with real art per
+// tier, tier 1 through the Legendary tier 8), falling back to the single
+// per-class file any other class may have, then disappearing quietly like
+// classIconHtml() above if neither exists.
+function tieredItemIconHtml(track, classKey, tier){
+  const tierSrc = `${ITEM_ICON_BASE}icon_${track}_${classKey}_${tier}.png`;
+  const classSrc = `${ITEM_ICON_BASE}icon_${track}_${classKey}.png`;
+  return `<img class="item-icon" src="${tierSrc}" data-fallback="${classSrc}" alt="" onerror="if(this.dataset.fallback){const f=this.dataset.fallback; this.removeAttribute('data-fallback'); this.src=f;} else { this.remove(); }">`;
+}
+

@@ -11,6 +11,7 @@
   <header>
     <div class="title-row">
       <div class="title-with-avatar">
+        <canvas id="headerFlagCanvas" class="header-flag" title="Your flag"></canvas>
         <canvas id="headerAvatarCanvas" class="header-avatar"></canvas>
         <div>
           <h1>Merge Piece</h1>
@@ -34,6 +35,7 @@
 </div>
 
 <div id="toast"></div>
+<div id="modalRoot"></div>
 
 <!--
   The game used to be one giant inline <script>. It's now split into
@@ -61,6 +63,7 @@
 <script src="js/render-fleet-home.js"></script>
 <script src="js/render-shop-logbook.js"></script>
 <script src="js/render-worldmap.js"></script>
+<script src="js/render-info.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/init.js"></script>
 </body>

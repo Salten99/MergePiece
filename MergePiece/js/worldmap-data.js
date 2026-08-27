@@ -50,6 +50,124 @@ function generateIslandOrders(island){
   return { orders, totalPoints, pointsRequired: Math.round(totalPoints*0.6) };
 }
 
+// Roughly a third of an area's ordinary islands (plus every section-ending
+// boss, always) get a full story: a named villain, an ally who fights at
+// your side against them, and staged "residents fill you in" reveals as
+// Orders get fulfilled (see fulfillOrder()). The other two-thirds still
+// have Orders and a loot reward, just no boss fight at the end of them —
+// finishing them calls claimIslandReward() instead of a fight (see
+// renderIslandOrders() in render-worldmap.js). Deterministic per island id
+// so the split is stable across reloads, not re-rolled every render.
+function buildIslandStory(island){
+  if(!island.boss && !deterministicChance(`${island.id}_hasboss`, 1/3)) return;
+  island.hasBoss = true;
+
+  if(!island.boss){
+    // Section-boss islands use section.bossEnemy (hand-written) instead —
+    // see islandVillainDisplayName() in combat-data.js — so only ordinary
+    // "hasBoss" islands need a generated name here.
+    const affiliation = (island.enemies && island.enemies[0]) || '';
+    const isNavy = affiliation.includes('Navy');
+    island.villainTitle = isNavy ? 'Commodore' : 'Captain';
+    island.villainName = deterministicName(`${island.id}_villain`, VILLAIN_EPITHETS);
+    island.villainHook = isNavy
+      ? "A corrupt navy officer has set themselves up as a dictator here — the people need help."
+      : "An evil pirate crew has taken over the island.";
+  }
+
+  const role = RECRUITABLE_CREW_CLASSES[hashString(`${island.id}_role`) % RECRUITABLE_CREW_CLASSES.length];
+  const hasWeapon = deterministicChance(`${island.id}_ally_weapon`, RECRUIT_WEAPON_CHANCE);
+  island.ally = {
+    roleKey: role.key,
+    roleLabel: role.label,
+    name: deterministicName(`${island.id}_ally`, RECRUIT_EPITHETS),
+    hasWeapon,
+    // Index into WEAPON_POOL rather than a resolved key/entry — WEAPON_POOL
+    // lives in shop-data.js, which loads AFTER this file, so it can't be
+    // dereferenced yet at map-generation time. Resolved lazily wherever the
+    // ally's weapon is actually needed (see allyWeapon() below).
+    weaponIdx: hasWeapon ? hashString(`${island.id}_ally_weapon_pick`) : null,
+    hasFruit: deterministicChance(`${island.id}_ally_fruit`, RECRUIT_FRUIT_CHANCE),
+  };
+}
+
+// Resolves an ally's stored weaponIdx against the real WEAPON_POOL — safe
+// to call from anywhere at runtime (unlike at island-generation time,
+// every script has finished loading by the time any game logic actually
+// runs). Returns null if this ally has no weapon.
+function allyWeapon(ally){
+  if(!ally || !ally.hasWeapon || ally.weaponIdx===null) return null;
+  return WEAPON_POOL[ally.weaponIdx % WEAPON_POOL.length];
+}
+
+// The villain's display name for any island, whether it's a generated
+// ordinary "hasBoss" island (island.villainName/villainTitle) or a
+// section-ending boss (section.bossEnemy, hand-written) — single place
+// that knows which of the two to use, since fulfillOrder()'s story-beat
+// text and combat-data.js's islandEnemyName() both need it.
+function islandVillainDisplayName(island){
+  if(island.boss){
+    const section = WORLD_MAP.sections[sectionIndexOf(island)];
+    return (section && section.bossEnemy) || `${island.name}'s Guardian`;
+  }
+  return island.villainName ? `${island.villainTitle} ${island.villainName}` : null;
+}
+
+// Turns an island's precomputed story ally (see buildIslandStory()) into a
+// real state.recruitCandidates entry — called once, right after winning
+// that island's boss fight (see fightIslandBoss() in combat-data.js). Same
+// shape/fields the old random-encounter code used to build by hand, and
+// the Magic Fruit roll (if this ally happens to carry one) is deferred all
+// the way to here rather than generation time, so it only ever marks a
+// fruit "found" for an ally the player actually fought for.
+// A random pick from any AVATAR wardrobe pool, by key — includes
+// no-art placeholders (Bald, No Hat) as valid outcomes, same as any other
+// option. Genuinely random (not deterministic-per-island like the rest of
+// buildIslandStory()) since this only ever runs at the real moment a
+// candidate is created, not at map-generation time.
+function randomWardrobeKey(pool){
+  return pool[Math.floor(Math.random()*pool.length)].key;
+}
+
+function allyToCandidate(island){
+  const a = island.ally;
+  const sIdx = sectionIndexOf(island);
+  const bounty = recruitBounty(sIdx, island);
+  const candidate = { id:++itemId, name:a.name, roleKey:a.roleKey, roleLabel:a.roleLabel, source:island.name, bounty };
+  const weapon = allyWeapon(a);
+  if(weapon){
+    candidate.weaponKey = weapon.key;
+    candidate.weaponTier = weaponTierForRecruit(sIdx, island);
+  }
+  if(a.hasFruit){
+    const fruit = pickUndiscoveredFruit();
+    if(fruit){ candidate.fruitKey = fruit.key; state.fruitsFound[fruit.key] = true; }
+  }
+  // Every recruit shows up already dressed in something of their own —
+  // see recruitCandidate() for how joining shares it with the whole crew.
+  candidate.wardrobe = {
+    hair: randomWardrobeKey(AVATAR.hair),
+    hat: randomWardrobeKey(AVATAR.hats),
+    outfit: randomWardrobeKey(AVATAR.outfits),
+  };
+  return candidate;
+}
+
+// Marks one wardrobe option unlocked account-wide (same flag the Shop's
+// buyWardrobeItem() already uses — see isAvatarOptionUnlocked() in
+// state.js) — shared by anyone: this recruit, every other crew member,
+// and the Captain. Returns true only if this actually changed anything
+// (nothing to unlock, or already unlocked, both return false), so callers
+// can tell whether it's toast-worthy.
+function unlockWardrobePiece(category, key){
+  const pools = { hair: AVATAR.hair, hat: AVATAR.hats, outfit: AVATAR.outfits };
+  const opt = pools[category].find(o=>o.key===key);
+  if(!opt || !opt.unlock) return false;
+  if(state.purchasedWardrobe[category][key]) return false;
+  state.purchasedWardrobe[category][key] = true;
+  return true;
+}
+
 function buildAreaIslands(areaKey, names, bossName, items, enemies){
   const idFor = (layer,slot) => `${areaKey}_${layer}_${slot}`;
   const depth = LANES.length;
@@ -76,6 +194,7 @@ function buildAreaIslands(areaKey, names, bossName, items, enemies){
         enemies: [enemies[(layer+slot*2) % enemies.length]],
       };
       Object.assign(island, generateIslandOrders(island));
+      if(!isShop) buildIslandStory(island);
       islands.push(island);
     }
   }
@@ -154,6 +273,65 @@ function hashString(str){
   let hash = 0;
   for(let i=0;i<str.length;i++){ hash = (hash*31 + str.charCodeAt(i)) >>> 0; }
   return hash;
+}
+
+// Shared name-pool data for both the recruitable crew an island's story
+// ally draws from and the generated villain names below — moved up here
+// (rather than living next to the old random-encounter code that used to
+// use it) because buildAreaIslands()/WORLD_MAP need it at generation time,
+// which runs before the rest of this file's function declarations would
+// otherwise be reachable.
+//
+// Flavor sourcing, same "echo, don't copy" rule the island name pool
+// above already follows: epithets lean on two real traditions — actual
+// Golden Age of Piracy nicknames (Blackbeard, Calico Jack, Bloody Roberts,
+// One-Eyed Thatch — real pirates were nicknamed after a look, a color, or
+// a temperament) and the One Piece style of a trait-or-power epithet
+// ("Straw Hat", "Fire Fist") — recombined into new epithets rather than
+// reusing any specific person's or character's actual nickname wholesale.
+// First/surnames echo the sound of real 17th-18th c. English/Irish/Dutch/
+// Chinese pirate-era names (the actual historical figures behind them —
+// Edward Teach, Anne Bonny, Mary Read, Zheng Yi Sao, Bartholomew Roberts —
+// are public historical record, not anyone's IP) without using any of
+// those specific full names outright.
+const RECRUITABLE_CREW_CLASSES = TRACKS.crew.classes.filter(c=>c.key!=='captain');
+const RECRUIT_EPITHETS = [
+  'One-Eyed','Mad','Silent','Lucky','Iron','Salt-Bitten','Grim','Restless','Barefoot','Quickblade','Foghand','Copper',
+  'Calico','Bloody','Ironhook','Redsail','Stormcaller','Blacksail','Goldtooth','Longshanks','Swiftblade','Nightwind',
+  'Ashenhand','Coalheart','Whiteflame','Ironjaw','Deadeye','Stormborn','Duskrunner','Sable','Brazenhand','Farsighted',
+];
+const RECRUIT_FIRST_NAMES = [
+  'Jonas','Mira','Elias','Sabine','Corwin','Yara','Silas','Bess','Tobias','Ines','Rook','Wren','Callum','Marisol','Desmond','Talia',
+  'Edmund','Anwen','Bartlett','Rosalind','Israel','Zhen','Perrin','Isolde','Cassius','Magda','Teodor','Olave','Cato','Bridget','Emrys','Lian',
+];
+const RECRUIT_SURNAMES = [
+  'Thistlewood','Coldwater','Vane','Ashgrove','Marrow','Duskharbor','Blackwell','Farrow','Gullick','Stormrye','Nightshade','Fenmoor',
+  'Ironside','Kestering','Wraithmoor','Cassock','Drummond','Sallowmere','Bracken','Threadgold','Voss','Harrowgate','Penhallow','Windlass',
+];
+const VILLAIN_EPITHETS = [
+  'the Cruel','the Tyrant','the Butcher','the Ruthless','the Iron-Fisted','the Merciless','the Black-Hearted','the Usurper','the Cutthroat','the Dread','the Pitiless','the Unforgiving',
+  'the Bloody','the Damned','the Hollow','the Widowmaker','the Gallows-Bound','the Unrepentant','the Ashmaker','the Drowner','the Longnight','the Plaguebringer',
+];
+const RECRUIT_WEAPON_CHANCE = 0.4; // some allies come armed, some don't
+const RECRUIT_FRUIT_CHANCE = 0.1; // rarer still — some allies already ate a Magic Fruit before you ever met them
+
+// Deterministic name generator (epithet + first + surname, same shape as
+// the old Math.random()-based generateRecruitName() it replaces) — seeded
+// by a string instead of the RNG, so island story/ally content is stable
+// across reloads instead of re-rolling every time the map renders.
+function deterministicName(seed, epithetPool){
+  const h = hashString(seed);
+  const epithet = epithetPool[h % epithetPool.length];
+  const first = RECRUIT_FIRST_NAMES[Math.floor(h/epithetPool.length) % RECRUIT_FIRST_NAMES.length];
+  const surname = RECRUIT_SURNAMES[Math.floor(h/(epithetPool.length*RECRUIT_FIRST_NAMES.length)) % RECRUIT_SURNAMES.length];
+  return `"${epithet}" ${first} ${surname}`;
+}
+
+// A pseudo-probability check off a deterministic hash instead of
+// Math.random() — same idea as islandEnemyFruitFlavor() in combat-data.js,
+// just factored out since story/ally generation needs it more than once.
+function deterministicChance(seed, chance){
+  return (hashString(seed) % 1000)/1000 < chance;
 }
 
 // Deterministic Fisher-Yates shuffle — same seed always gives the same
@@ -346,35 +524,25 @@ function resolveWaypointChoice(choiceKey){
     const label = type==='autoMerge' ? 'Auto-Merge Charge' : 'Double Merge Charge';
     msg = `${event.text} You push your luck and gain a ${label}! (Use it from the Merge Deck.)`;
   }
-  toast(`${msg} +${fmt(feat)} Bounty.`, 3800);
+  msg = `${msg} +${fmt(feat)} Bounty.`;
+
+  // If this waypoint was the ship pausing mid-journey (see visitIsland()),
+  // finish that journey now that the event's resolved — one combined toast
+  // covering both the waypoint and the arrival, since a second toast() call
+  // would just cut the first one off.
+  const pending = state.worldMap.pendingIslandVisit;
+  state.worldMap.pendingIslandVisit = null;
+  if(pending){
+    const island = findIslandById(pending.islandId);
+    const section = WORLD_MAP.sections.find(s=>s.key===pending.sectionKey);
+    if(island && section) msg = `${msg} ${completeIslandVisit(section, island)}`;
+  }
+
+  toast(msg, 5800);
   renderAll();
 }
 
-// Randomly generated crew candidates, met while exploring islands. Meeting
-// one on an island is a hard prerequisite — confirming them with the
-// Recruit button is what sets state.crewRecruited[roleKey], which is what
-// lets that role's tiles start turning up from the Merge Deck's spawn
-// button and waypoint salvage at all (see unlockedCrewClasses() in
-// state.js). Recruiting also drops one starter Tier 1 tile as a bonus, but
-// the role's actual rank only climbs the normal way after that: merging.
-// Captain is excluded — that role is the player, not someone to recruit;
-// it starts already at Novice (see state.bestEver.crew.captain) and only
-// advances by merging Captain tiles on the Merge Deck.
-const RECRUITABLE_CREW_CLASSES = TRACKS.crew.classes.filter(c=>c.key!=='captain');
-const RECRUIT_EPITHETS = ['One-Eyed','Mad','Silent','Lucky','Iron','Salt-Bitten','Grim','Restless','Barefoot','Quickblade','Foghand','Copper'];
-const RECRUIT_FIRST_NAMES = ['Jonas','Mira','Elias','Sabine','Corwin','Yara','Silas','Bess','Tobias','Ines','Rook','Wren','Callum','Marisol','Desmond','Talia'];
-const RECRUIT_SURNAMES = ['Thistlewood','Coldwater','Vane','Ashgrove','Marrow','Duskharbor','Blackwell','Farrow','Gullick','Stormrye','Nightshade','Fenmoor'];
-const RECRUIT_CHANCE = 0.45;
-const RECRUIT_WEAPON_CHANCE = 0.4; // some recruits come armed, some don't
-const RECRUIT_FRUIT_CHANCE = 0.1; // rarer still — some recruits already ate a Magic Fruit before you ever met them
 const FRUIT_FIND_CHANCE = 0.06; // separate roll on every island visit — a fruit turning up loose in the treasure
-
-function generateRecruitName(){
-  const epithet = RECRUIT_EPITHETS[Math.floor(Math.random()*RECRUIT_EPITHETS.length)];
-  const first = RECRUIT_FIRST_NAMES[Math.floor(Math.random()*RECRUIT_FIRST_NAMES.length)];
-  const surname = RECRUIT_SURNAMES[Math.floor(Math.random()*RECRUIT_SURNAMES.length)];
-  return `"${epithet}" ${first} ${surname}`;
-}
 
 function recruitCandidate(candidateId){
   const idx = state.recruitCandidates.findIndex(c=>c.id===candidateId);
@@ -399,6 +567,21 @@ function recruitCandidate(candidateId){
     fruitNote = ` They already carry the ${fruitByKey(candidate.fruitKey).name} — see it in the Logbook's Magic Fruits section.`;
   }
 
+  // They arrive already dressed in their own outfit (see allyToCandidate())
+  // — wearing it themselves right away, and unlocking anything about it
+  // that was still locked for the whole crew (and the Captain) to wear too.
+  let wardrobeNote = '';
+  if(candidate.wardrobe){
+    state.crewWardrobe[candidate.roleKey] = { ...crewWardrobeFor(candidate.roleKey), ...candidate.wardrobe };
+    const unlockedLabels = [];
+    if(unlockWardrobePiece('hair', candidate.wardrobe.hair)) unlockedLabels.push(findLabel(AVATAR.hair, candidate.wardrobe.hair));
+    if(unlockWardrobePiece('hat', candidate.wardrobe.hat)) unlockedLabels.push(findLabel(AVATAR.hats, candidate.wardrobe.hat));
+    if(unlockWardrobePiece('outfit', candidate.wardrobe.outfit)) unlockedLabels.push(findLabel(AVATAR.outfits, candidate.wardrobe.outfit));
+    if(unlockedLabels.length>0){
+      wardrobeNote = ` Wearing ${unlockedLabels.join(', ')} — now unlocked for the whole crew.`;
+    }
+  }
+
   const free = emptySlots();
   let tileNote;
   if(free.length>0){
@@ -412,12 +595,14 @@ function recruitCandidate(candidateId){
       ? `Merge Deck's full right now, but more of their tiles will come.`
       : `Merge Deck's full right now, but their tiles will start turning up from the Recruit button once there's room.`;
   }
-  toast(`${candidate.name} joins as your ${candidate.roleLabel} (Bounty: ${fmt(state.crewBounty[candidate.roleKey])})! ${tileNote}${weaponNote}${fruitNote}`, 4200);
+  toast(`${candidate.name} joins as your ${candidate.roleLabel} (Bounty: ${fmt(state.crewBounty[candidate.roleKey])})! ${tileNote}${weaponNote}${fruitNote}${wardrobeNote}`, 4200);
+  if(state.worldMap.allyRecruit && state.worldMap.allyRecruit.candidateId===candidateId) state.worldMap.allyRecruit = null;
   renderAll();
 }
 
 function dismissCandidate(candidateId){
   state.recruitCandidates = state.recruitCandidates.filter(c=>c.id!==candidateId);
+  if(state.worldMap.allyRecruit && state.worldMap.allyRecruit.candidateId===candidateId) state.worldMap.allyRecruit = null;
   renderAll();
 }
 
@@ -452,29 +637,81 @@ function isIslandAvailable(section, island){
   );
 }
 
+// Which island counts as "where the ship is sailing from" for a trip to
+// this one — preferring the ship's actual current position if that's a
+// valid predecessor, else just the first valid predecessor (deterministic
+// by slot order). Returns null for a true starting island (layer 0, no
+// predecessor needed) — nothing to pause on for those, you're already there.
+function findTravelSource(section, island){
+  const predecessors = section.islands.filter(i=>
+    (i.next||[]).includes(island.id) && state.worldMap.visited[i.id] && islandProgressMet(i)
+  );
+  if(predecessors.length===0) return null;
+  const current = state.worldMap.lastVisitedIslandId;
+  return predecessors.find(i=>i.id===current) || predecessors.sort((a,b)=>a.slot-b.slot)[0];
+}
+
+// The waypoint event for a given source->target leg — same lookup
+// renderSectionGraph() uses to draw that edge's icon, kept in sync so the
+// auto-triggered panel always matches whatever the map already shows.
+function travelWaypointEvent(source, island){
+  const edgeIdx = source.next.indexOf(island.id);
+  const edgeKey = `${source.id}>${island.id}`;
+  const event = WAYPOINT_EVENTS[(source.layer*7 + source.slot*5 + edgeIdx*3) % WAYPOINT_EVENTS.length];
+  return { edgeKey, event };
+}
+
+// Entry point for the Explore button — either completes the visit right
+// away, or (if the leg there crosses an unresolved waypoint) pauses the
+// ship at that waypoint first: shows the same choice panel a manual
+// waypoint click would, and stashes which island to actually finish
+// visiting once the player picks an option (see resolveWaypointChoice()).
 function visitIsland(section, island){
   if(!isIslandAvailable(section, island)) return;
   if(state.worldMap.visited[island.id]){ toast(`You've already explored ${island.name}.`); return; }
+  if(state.worldMap.activeWaypoint){ toast('Resolve the event at sea first.'); return; }
+
+  const source = findTravelSource(section, island);
+  if(source){
+    const { edgeKey, event } = travelWaypointEvent(source, island);
+    if(!state.worldMap.waypointsResolved[edgeKey]){
+      state.worldMap.activeWaypoint = { edgeKey, event };
+      state.worldMap.pendingIslandVisit = { sectionKey: section.key, islandId: island.id };
+      renderAll();
+      return;
+    }
+  }
+  toast(completeIslandVisit(section, island), 5200);
+  renderAll();
+}
+
+// The actual payoff of exploring — rewards, loot, recruits, Magic Fruits.
+// Returns its summary as a string instead of toasting it directly, so
+// resolveWaypointChoice() can fold it into the waypoint's own message when
+// a paused visit completes right after a choice.
+// Landfall itself is now just a look around — no loot, no meeting anyone
+// yet, both of those are earned by finishing the island's Orders (and, for
+// hasBoss islands, winning the fight after). A flat Gold/Renown trickle is
+// the one thing still automatic here; everything else shows up as a
+// preview in the arrival popup (see renderArrivalPopup() in
+// render-worldmap.js) instead of being rolled and granted immediately.
+function completeIslandVisit(section, island){
   state.worldMap.visited[island.id] = true;
   if(!island.shop) state.worldMap.lastVisitedIslandId = island.id;
   const goldGain = 15 + island.layer*10 + (island.boss?30:0);
   const renownGain = 8 + island.layer*5 + (island.boss?15:0);
   state.gold += goldGain;
   state.renown += renownGain;
-  const item = island.items && island.items.length ? island.items[Math.floor(Math.random()*island.items.length)] : null;
-  const enemy = !island.shop && island.enemies && island.enemies.length ? island.enemies[Math.floor(Math.random()*island.enemies.length)] : null;
-  if(item){
-    const value = 10 + island.layer*4 + Math.floor(Math.random()*10);
-    state.inventory.push({id:++itemId, name:item, source:island.name, value});
-  }
 
   let msg = `${island.name} explored! +${goldGain}g +${renownGain}R.`;
-  if(enemy) msg += ` Fought off ${enemy}.`;
-  if(item) msg += ` Found: ${item}.`;
-  if(island.shop) msg += ` A trading post — sell loot here anytime from the Shop panel below.`;
+  if(island.shop){
+    msg += ` A trading post — sell loot here anytime from the Shop panel below.`;
+  } else {
+    state.worldMap.arrivalPopup = island.id;
+  }
 
-  // Magic Fruits are rare and loose in the treasure, independent of who (if
-  // anyone) you meet here — see fruit-data.js for the rules. Found means
+  // Magic Fruits are rare and loose in the treasure, independent of the
+  // island's own story — see fruit-data.js for the rules. Found means
   // known: the toast reveals the fruit's full power right away, no mystery.
   if(!island.shop && Math.random() < FRUIT_FIND_CHANCE){
     const fruit = pickUndiscoveredFruit();
@@ -485,38 +722,34 @@ function visitIsland(section, island){
     }
   }
 
-  if(!island.shop && !island.boss && Math.random() < RECRUIT_CHANCE){
-    const role = RECRUITABLE_CREW_CLASSES[Math.floor(Math.random()*RECRUITABLE_CREW_CLASSES.length)];
-    const sIdx = sectionIndexOf(island);
-    // Their own Bounty, set by where they were found — deeper/later islands
-    // turn up tougher, more wanted recruits (see recruitBounty()). Some
-    // also show up already armed — the weapon's quality scales the same
-    // way (see weaponTierForRecruit()). Rarer still, some already ate a
-    // Magic Fruit before you ever met them — if you recruit them it comes
-    // along; if you dismiss them, that fruit is gone for good (they're the
-    // only one who could ever have had it).
-    const bounty = recruitBounty(sIdx, island);
-    const candidate = { id:++itemId, name:generateRecruitName(), roleKey:role.key, roleLabel:role.label, source:island.name, bounty };
-    if(Math.random() < RECRUIT_WEAPON_CHANCE){
-      const weapon = WEAPON_POOL[Math.floor(Math.random()*WEAPON_POOL.length)];
-      candidate.weaponKey = weapon.key;
-      candidate.weaponTier = weaponTierForRecruit(sIdx, island);
-    }
-    if(Math.random() < RECRUIT_FRUIT_CHANCE){
-      const fruit = pickUndiscoveredFruit();
-      if(fruit){
-        candidate.fruitKey = fruit.key;
-        state.fruitsFound[fruit.key] = true;
-      }
-    }
-    state.recruitCandidates.push(candidate);
-    const weaponNote = candidate.weaponKey ? `, armed with a ${WEAPON_POOL.find(w=>w.key===candidate.weaponKey).label} +${candidate.weaponTier}` : '';
-    const fruitNote = candidate.fruitKey ? ` They're already carrying the ${fruitByKey(candidate.fruitKey).name} (${fruitSubtitle(fruitByKey(candidate.fruitKey))}): ${fruitByKey(candidate.fruitKey).power}` : '';
-    msg += ` You meet ${candidate.name}, a ${role.label.toLowerCase()} looking for a ship (Bounty: ${fmt(bounty)}${weaponNote}) — check the Crew tab.${fruitNote}`;
-  }
+  return msg;
+}
 
-  toast(msg, 5200);
-  renderAll();
+// The residents' side of the story, revealed in 3 stages as Orders
+// progress — only hasBoss islands have one (see buildIslandStory()).
+// Stage 3 always lands exactly at islandOrdersComplete(), which is
+// already what unlocks the boss fight (renderIslandOrders() in
+// render-worldmap.js), so "story fully told -> fight unlocked" falls out
+// for free without any extra gating here.
+function islandStoryBeatText(island, stage){
+  const villain = islandVillainDisplayName(island);
+  if(stage===1) return `The islanders thank you for the help. "Things have been hard," one says, wiping their brow.`;
+  if(stage===2) return `${island.villainHook || "Something's wrong here, and it's bigger than one delivery."} They speak the name in hushed tones: ${villain}.`;
+  if(stage===3) return `"That's everything," the islanders say. "${villain} won't stand a chance now that you're here."`;
+  return '';
+}
+
+function advanceIslandStory(island){
+  if(!island.hasBoss) return null;
+  const pct = island.pointsRequired>0 ? islandOrderPoints(island)/island.pointsRequired : 1;
+  const stage = state.worldMap.storyStage[island.id] || 0;
+  let newStage = stage;
+  if(pct>=1 && newStage<3) newStage = 3;
+  else if(pct>=0.5 && newStage<2) newStage = 2;
+  else if(pct>0 && newStage<1) newStage = 1;
+  if(newStage<=stage) return null;
+  state.worldMap.storyStage[island.id] = newStage;
+  return islandStoryBeatText(island, newStage);
 }
 
 function fulfillOrder(island, order){
@@ -529,7 +762,57 @@ function fulfillOrder(island, order){
   state.ordersFulfilled[order.id] = true;
   state.worldMap.orderPoints[island.id] = islandOrderPoints(island) + order.points;
   state.gold += order.points;
-  toast(`Order fulfilled: ${order.qty}x ${itemName} delivered. +${order.points} points, +${order.points}g.`);
+  let msg = `Order fulfilled: ${order.qty}x ${itemName} delivered. +${order.points} points, +${order.points}g.`;
+  const storyBeat = advanceIslandStory(island);
+  if(storyBeat) msg += ` ${storyBeat}`;
+  toast(msg, storyBeat ? 5200 : 2400);
+  renderAll();
+}
+
+// The payoff for islands with no boss fight (roughly two-thirds of them —
+// see buildIslandStory()): finishing every Order just pays out directly,
+// no fight needed. Reuses state.worldMap.bossDefeated as the general
+// "this island's climax is resolved" flag so both kinds of island share
+// one piece of state instead of needing a second parallel flag.
+// A chance for a loot find (island Orders reward or boss-fight victory —
+// see claimIslandReward() below and fightIslandBoss() in combat-data.js)
+// to also turn up something wearable, on top of the sellable loot item
+// itself. Same shared unlock flag the Shop and recruit arrivals use, so
+// it's account-wide and unlimited-use the moment it's found, same as
+// either of those.
+const LOOT_WARDROBE_CHANCE = 0.35;
+function rollLootWardrobeUnlock(){
+  if(Math.random() >= LOOT_WARDROBE_CHANCE) return null;
+  const pools = [['hair',AVATAR.hair], ['hat',AVATAR.hats], ['outfit',AVATAR.outfits]];
+  const locked = [];
+  pools.forEach(([category,pool])=>{
+    pool.forEach(opt=>{ if(opt.unlock && !state.purchasedWardrobe[category][opt.key]) locked.push({category, opt}); });
+  });
+  if(locked.length===0) return null; // everything already unlocked
+  const pick = locked[Math.floor(Math.random()*locked.length)];
+  state.purchasedWardrobe[pick.category][pick.opt.key] = true;
+  return pick.opt.label;
+}
+
+function claimIslandReward(island){
+  if(state.worldMap.bossDefeated[island.id]) return;
+  state.worldMap.bossDefeated[island.id] = true;
+  const sIdx = sectionIndexOf(island);
+  const bounty = islandBountyReward(sIdx, island);
+  const gold = Math.round(bounty/50);
+  const renownGain = Math.round(bounty/100);
+  state.bounty += bounty;
+  state.gold += gold;
+  state.renown += renownGain;
+  let lootItem = null;
+  if(island.items && island.items.length){
+    const name = island.items[Math.floor(Math.random()*island.items.length)];
+    const value = 40 + island.layer*15 + sIdx*40;
+    lootItem = { id:++itemId, name, source:island.name, value };
+    state.inventory.push(lootItem);
+  }
+  const wardrobeFind = rollLootWardrobeUnlock();
+  toast(`${island.name} secured! The locals are grateful${lootItem ? ` and pass along a ${lootItem.name}` : ''}. +${fmt(bounty)} Bounty, +${gold}g, +${renownGain}R.${wardrobeFind ? ` Tucked in with it: ${wardrobeFind} — now unlocked for the whole crew.` : ''}`, 4400);
   renderAll();
 }
 

@@ -2,19 +2,27 @@ function renderShopTab(){
   const main = document.getElementById('main');
   main.innerHTML = '';
   const wrap = document.createElement('div');
-  wrap.className = 'homebase-wrap';
+  wrap.className = 'homebase-wrap shop-tab-wrap';
 
   const seed = dailySeed();
   const weapons = seededPick(WEAPON_POOL, seed, 1, 2);
   const wardrobeItems = seededPick(buildWardrobeShopPool(), seed, 3, 2);
 
   const head = document.createElement('div');
-  head.innerHTML = `<div class="hb-title">🛒 Shop</div>
+  head.innerHTML = `<div class="hb-title">🛒 Parrot's Plunder Trading Post</div>
     <div class="hb-sub">Fresh stock every day — today's date sets what's on the shelf, so check back tomorrow for something new (${new Date().toDateString()}).</div>`;
   wrap.appendChild(head);
 
+  // The shelf-lined trading-post scene (assets/environment/shop.png) —
+  // each section below is pinned to one of its shelves/counters (top
+  // shelf, lower shelf, bench, floor counter, top to bottom) instead of
+  // just stacking under a flat backdrop.
+  const artLayer = document.createElement('div');
+  artLayer.className = 'shop-art-layer';
+  wrap.appendChild(artLayer);
+
   const weaponSection = document.createElement('div');
-  weaponSection.className = 'avatar-section';
+  weaponSection.className = 'avatar-section shop-shelf-section shop-shelf-weapons';
   weaponSection.innerHTML = `<div class="avatar-section-title">Weapons</div>`;
   const weaponGrid = document.createElement('div');
   weaponGrid.className = 'hb-grid';
@@ -35,10 +43,10 @@ function renderShopTab(){
     weaponGrid.appendChild(card);
   });
   weaponSection.appendChild(weaponGrid);
-  wrap.appendChild(weaponSection);
+  artLayer.appendChild(weaponSection);
 
   const powerupSection = document.createElement('div');
-  powerupSection.className = 'avatar-section';
+  powerupSection.className = 'avatar-section shop-shelf-section shop-shelf-powerups';
   powerupSection.innerHTML = `<div class="avatar-section-title">Power-Ups</div>
     <div class="hb-sub">Charges for the Merge Deck — stack up, spend anytime.</div>`;
   const powerupGrid = document.createElement('div');
@@ -58,10 +66,10 @@ function renderShopTab(){
     powerupGrid.appendChild(card);
   });
   powerupSection.appendChild(powerupGrid);
-  wrap.appendChild(powerupSection);
+  artLayer.appendChild(powerupSection);
 
   const shipTrimSection = document.createElement('div');
-  shipTrimSection.className = 'avatar-section';
+  shipTrimSection.className = 'avatar-section shop-shelf-section shop-shelf-trim';
   shipTrimSection.innerHTML = `<div class="avatar-section-title">Ship Cosmetics</div>
     <div class="hb-sub">Hull trim colors — pick one on the Ship tab once bought.</div>`;
   const shipTrimGrid = document.createElement('div');
@@ -84,10 +92,10 @@ function renderShopTab(){
     shipTrimGrid.appendChild(card);
   });
   shipTrimSection.appendChild(shipTrimGrid);
-  wrap.appendChild(shipTrimSection);
+  artLayer.appendChild(shipTrimSection);
 
   const wardrobeSection = document.createElement('div');
-  wardrobeSection.className = 'avatar-section';
+  wardrobeSection.className = 'avatar-section shop-shelf-section shop-shelf-wardrobe';
   wardrobeSection.innerHTML = `<div class="avatar-section-title">Wardrobe</div>
     <div class="hb-sub">Buy your way past the usual unlock condition.</div>`;
   if(wardrobeItems.length===0){
@@ -114,7 +122,7 @@ function renderShopTab(){
     });
     wardrobeSection.appendChild(wardrobeGrid);
   }
-  wrap.appendChild(wardrobeSection);
+  artLayer.appendChild(wardrobeSection);
 
   main.appendChild(wrap);
 }

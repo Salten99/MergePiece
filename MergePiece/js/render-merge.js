@@ -142,7 +142,7 @@ function renderMergeBoard(){
       const el = document.createElement('div');
       const isSel = state.selected === idx;
       el.className = `item t${item.tier} ${cfg.ribbonClass}` + (isSel? ' selected':'');
-      el.innerHTML = `<span class="letter">${cls.letter}</span><img class="item-icon" src="${ITEM_ICON_BASE}icon_${item.track}_${item.classKey}.png" alt="" onerror="this.remove()"><span class="pips">${'●'.repeat(item.tier).split('').map(()=>'<span></span>').join('')}</span>`;
+      el.innerHTML = `<span class="letter">${cls.letter}</span>${tieredItemIconHtml(item.track, item.classKey, item.tier)}<span class="pips">${'●'.repeat(item.tier).split('').map(()=>'<span></span>').join('')}</span>`;
       el.title = `${tierName(item.track, item.classKey, item.tier)} (Tier ${item.tier})`;
       el.onclick = ()=> onItemClick(idx);
       slot.appendChild(el);

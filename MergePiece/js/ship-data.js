@@ -63,17 +63,21 @@ function drawShipScene(canvas){
     if(asset.status==='loaded') ctx.drawImage(asset.img, 0, 0, w, h);
   });
 
-  drawFlagOnScene(ctx, w, h);
+  drawFlagOnScene(ctx);
 }
 
 // Draws the player-painted flag (Ship tab -> Flag) directly from pixel
-// data — no art file, since this one's generated in-browser. Sits in the
-// top-right corner standing in for a flag on the mast; if you draw the
-// dock/mast art with that in mind it'll line up better.
-function drawFlagOnScene(ctx, sceneW, sceneH){
-  const px = 2;
-  const originX = sceneW - (FLAG_W*px) - 14;
-  const originY = 10;
+// data — no art file, since this one's generated in-browser. Painted
+// onto the blank stretch of the ship's main sail in dock_background.png,
+// nudged slightly down-right of that patch's center per feedback on how
+// it actually reads on the sail (vs. the raw bounding-box math). Hand-
+// picked for the CURRENT dock_background.png (1407x768, main sail's open
+// canvas roughly x=860-1080, y=15-230) — if that file gets redrawn at a
+// different size or the sail moves, these numbers need to move with it.
+function drawFlagOnScene(ctx){
+  const px = 4;
+  const originX = 950;
+  const originY = 100;
   for(let r=0; r<FLAG_H; r++){
     for(let c=0; c<FLAG_W; c++){
       const color = state.flag[r*FLAG_W + c];

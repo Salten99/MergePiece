@@ -26,12 +26,17 @@ const CREW_ROOM = {
 // to keep the same rough room layout across the 4 background files.
 // The viewer stands at the doorway (bottom of the room) looking in, so
 // the back row sits further away (smaller/higher) and the front row is
-// closer (bigger/lower) — same trick as painting depth on a stage.
+// closer (bigger/lower) — same trick as painting depth on a stage. The
+// captain (the player's own character, not a generic recruit) gets a
+// dedicated spot standing on the rug in room_1.png (x=18%-55%,
+// y=71%-90% — measured directly from that art), off to the side of the
+// two rows — see captain-portrait in styles.css for the actual sizing.
 const CREW_ROOM_POSITIONS = [
-  {key:'captain', x:15, y:30, scale:0.82}, {key:'first_mate', x:30, y:26, scale:0.82}, {key:'navigator', x:45, y:32, scale:0.82},
-  {key:'sniper', x:60, y:24, scale:0.82}, {key:'chef', x:75, y:30, scale:0.82},
-  {key:'doctor', x:16, y:72, scale:1.18}, {key:'archaeologist', x:32, y:78, scale:1.18}, {key:'shipwright', x:48, y:70, scale:1.18},
-  {key:'musician', x:64, y:78, scale:1.18}, {key:'helmsman', x:80, y:72, scale:1.18},
+  {key:'captain', x:36, y:79, scale:1.35},
+  {key:'first_mate', x:20, y:26, scale:0.82}, {key:'navigator', x:40, y:30, scale:0.82},
+  {key:'sniper', x:60, y:24, scale:0.82}, {key:'chef', x:80, y:30, scale:0.82},
+  {key:'doctor', x:16, y:72, scale:1.18}, {key:'archaeologist', x:32, y:78, scale:1.18}, {key:'shipwright', x:68, y:70, scale:1.18},
+  {key:'musician', x:84, y:78, scale:1.18}, {key:'helmsman', x:48, y:74, scale:1.18},
 ];
 
 function currentCrewRoomTier(){
@@ -45,9 +50,9 @@ function currentCrewRoomTier(){
 }
 
 /* ---------------- Crew Wardrobe ---------------- */
-// Every crew member gets their own Build + Skin Tone (stable, derived from
-// their role key so it never changes) so they can be drawn on the same
-// layered avatar canvas as the player — but only Hair/Hat/Outfit are ever
+// Every crew member gets their own Body Type (stable, derived from their
+// role key so it never changes) so they can be drawn on the same layered
+// avatar canvas as the player — but only Hair/Hat/Outfit are ever
 // player-editable per member (see renderCrewCustomizePanel), picked only
 // from whatever's unlocked account-wide, same gate as the player's own
 // avatar (isAvatarOptionUnlocked in state.js).
@@ -55,8 +60,7 @@ function crewAppearanceBase(roleKey){
   let hash = 0;
   for(let i=0;i<roleKey.length;i++){ hash = (hash*31 + roleKey.charCodeAt(i)) >>> 0; }
   const build = AVATAR.builds[hash % AVATAR.builds.length].key;
-  const skin = AVATAR.skinTones[Math.floor(hash/31) % AVATAR.skinTones.length].key;
-  return { build, skin };
+  return { build };
 }
 
 // weapon/weaponTier are the CURRENTLY equipped weapon (null = unarmed) and
@@ -67,6 +71,21 @@ function crewAppearanceBase(roleKey){
 // bonus — see equipCrewWeapon()).
 function crewWardrobeFor(roleKey){
   return state.crewWardrobe[roleKey] || { hair:'crop', hat:'bandana', outfit:'vest', weapon:null, weaponTier:0, foundWeapons:{} };
+}
+
+// The captain's true composited look, for anywhere the REAL avatar needs
+// to show (Character tab preview, its height slider, its Body Type
+// swatches, the header portrait) — build/weapon/heightScale/hairColor/
+// eyeColor come from state.avatar (their real home), but hair/hat/outfit
+// come from crewWardrobeFor('captain') instead, since that's the only
+// place the wardrobe popup (shared with the Crew tab) actually writes
+// them; state.avatar.hair/hat/outfit are never set and would otherwise
+// silently show the stale default forever. Contrast with
+// choicesForCustomize() (render-crew-ship.js), which deliberately fixes
+// heightScale at 1 for the wardrobe-preview popup itself.
+function captainAvatarChoices(){
+  const wardrobe = crewWardrobeFor('captain');
+  return { ...state.avatar, hair: wardrobe.hair, hat: wardrobe.hat, outfit: wardrobe.outfit };
 }
 
 function setCrewWardrobe(roleKey, category, key){

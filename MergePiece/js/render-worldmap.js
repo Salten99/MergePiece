@@ -17,12 +17,48 @@ function renderWaypointChoicePanel(){
   return wrap;
 }
 
+// Shown once, right after Explore, before any Orders are fulfilled —
+// "here's what's rumored to be here," not anything actually granted yet
+// (see completeIslandVisit() in worldmap-data.js). Loot is the island's
+// full items pool rather than one random pick, since nothing's been
+// rolled — the real reward (one random item from this same list) only
+// gets picked once the island's resolved, by claimIslandReward() or
+// fightIslandBoss() in worldmap-data.js/combat-data.js.
+function renderArrivalPopup(){
+  const island = findIslandById(state.worldMap.arrivalPopup);
+  const wrap = document.createElement('div');
+  wrap.className = 'waypoint-choice-panel';
+  if(!island){
+    // Shouldn't happen, but don't leave a dead popup open if it does.
+    state.worldMap.arrivalPopup = null;
+    return wrap;
+  }
+  const lootList = (island.items||[]).join(', ');
+  const allyLine = island.hasBoss && island.ally
+    ? `<div class="hint-row"><span class="hint-chip">🧑‍🤝‍🧑 Word is a ${island.ally.roleLabel.toLowerCase()} named ${island.ally.name} is caught up in whatever's going on here — help the island and they may fight at your side.</span></div>`
+    : '';
+  wrap.innerHTML = `<div class="hb-title" style="font-size:15px;">🏝️ ${island.name}</div>
+    <div class="hb-sub">Rumored to be here, once the island's helped out: ${lootList}.</div>
+    ${allyLine}`;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'spawn-btn sb-ship';
+  btn.textContent = 'Got it';
+  btn.onclick = ()=> { state.worldMap.arrivalPopup = null; renderAll(); };
+  wrap.appendChild(btn);
+  return wrap;
+}
+
 function renderWorldMapTab(){
   const main = document.getElementById('main');
   main.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'homebase-wrap worldmap-ocean';
   wrap.appendChild(backToMainButton());
+
+  if(state.worldMap.arrivalPopup){
+    wrap.appendChild(renderArrivalPopup());
+  }
 
   if(state.worldMap.activeWaypoint){
     wrap.appendChild(renderWaypointChoicePanel());
@@ -171,13 +207,20 @@ function renderSectionGraph(section){
     graph.appendChild(marker);
   });
 
+  // While a waypoint is paused mid-journey (see visitIsland() in
+  // worldmap-data.js), the ship sits at that waypoint's position instead
+  // of jumping straight to wherever it's ultimately headed — only one of
+  // this section's waypoints can ever match state.worldMap.activeWaypoint
+  // at a time, so this only fires in the section actually being crossed.
+  const pausedWp = state.worldMap.activeWaypoint && waypoints.find(wp=>wp.edgeKey===state.worldMap.activeWaypoint.edgeKey);
   const shipIslandId = shipMarkerIslandId(section);
-  if(shipIslandId && pos[shipIslandId]){
+  const shipPos = pausedWp ? pausedWp.mid : (shipIslandId && pos[shipIslandId]);
+  if(shipPos){
     const ship = document.createElement('div');
     ship.className = 'map-ship-marker';
-    ship.style.left = pos[shipIslandId].x+'px';
-    ship.style.top = (pos[shipIslandId].y-22)+'px';
-    ship.title = 'Your ship';
+    ship.style.left = shipPos.x+'px';
+    ship.style.top = (shipPos.y-22)+'px';
+    ship.title = pausedWp ? 'Your ship — paused' : 'Your ship';
     ship.innerHTML = `<img src="${WORLDMAP_ASSET_BASE}shipsmall.png" alt="" onerror="this.remove()">
       <span class="map-ship-marker-fallback">⛵</span>`;
     graph.appendChild(ship);
@@ -272,7 +315,40 @@ function renderIslandOrders(island){
   wrap.appendChild(list);
 
   if(complete){
-    wrap.appendChild(renderIslandBossFight(island));
+    wrap.appendChild(island.hasBoss ? renderIslandBossFight(island) : renderIslandClaimPanel(island));
+  }
+
+  return wrap;
+}
+
+// The payoff for the ~2/3 of islands with no boss fight (see
+// buildIslandStory() in worldmap-data.js) — Orders are done, so just claim
+// the reward directly via claimIslandReward().
+function renderIslandClaimPanel(island){
+  const wrap = document.createElement('div');
+  wrap.className = 'island-boss-fight';
+  wrap.style.marginTop = '14px';
+
+  const claimed = !!state.worldMap.bossDefeated[island.id];
+  const head = document.createElement('div');
+  head.className = 'avatar-section-title';
+  head.textContent = '✓ Orders Complete';
+  wrap.appendChild(head);
+
+  const note = document.createElement('div');
+  note.className = 'hint-chip';
+  note.textContent = claimed
+    ? `✓ Claimed — ${island.name} thanks you for the help.`
+    : `The island's grateful for the help — no fight needed here, just a reward for seeing it through.`;
+  wrap.appendChild(note);
+
+  if(!claimed){
+    const btn = document.createElement('button');
+    btn.className = 'spawn-btn sb-ship';
+    btn.style.marginTop = '10px';
+    btn.textContent = 'Claim Reward';
+    btn.onclick = ()=> claimIslandReward(island);
+    wrap.appendChild(btn);
   }
 
   return wrap;
@@ -308,7 +384,7 @@ function renderIslandBossFight(island){
     claimedNote.textContent = `✓ Claimed — ${enemyName} was defeated here.`;
     wrap.appendChild(claimedNote);
   } else {
-    const roster = partyRoster();
+    const roster = partyRosterForFight(island);
     const totals = partyTotals(roster);
 
     const info = document.createElement('div');
@@ -358,6 +434,34 @@ function renderIslandBossFight(island){
     wrap.appendChild(logWrap);
   }
 
+  // The story ally fought at your side in that last fight — offer to make
+  // it official. state.recruitCandidates still has the final say (they
+  // also show up on the Merge Deck's own recruit panel); this is just the
+  // more immediate "ask them right here" moment the fight itself earned.
+  const allyRecruit = state.worldMap.allyRecruit;
+  if(allyRecruit && allyRecruit.islandId===island.id){
+    const candidate = state.recruitCandidates.find(c=>c.id===allyRecruit.candidateId);
+    if(candidate){
+      const askWrap = document.createElement('div');
+      askWrap.className = 'hint-chip';
+      askWrap.style.display = 'block';
+      askWrap.style.marginTop = '10px';
+      askWrap.innerHTML = `<div style="margin-bottom:8px;">${candidate.name} fought at your side against ${islandVillainDisplayName(island)}. Ask them to join your crew as ${candidate.roleLabel}?</div>`;
+      const recruitBtn = document.createElement('button');
+      recruitBtn.className = 'install-btn';
+      recruitBtn.textContent = 'Recruit';
+      recruitBtn.onclick = ()=> recruitCandidate(candidate.id);
+      askWrap.appendChild(recruitBtn);
+      const dismissBtn = document.createElement('button');
+      dismissBtn.className = 'install-btn';
+      dismissBtn.style.marginLeft = '6px';
+      dismissBtn.textContent = 'Dismiss';
+      dismissBtn.onclick = ()=> dismissCandidate(candidate.id);
+      askWrap.appendChild(dismissBtn);
+      wrap.appendChild(askWrap);
+    }
+  }
+
   return wrap;
 }
 
@@ -375,7 +479,9 @@ function renderAll(){
     fleet: renderFleet,
     homeisland: renderHomeIsland,
     galley: renderGalley,
+    info: renderInfoTab,
   };
   (renderers[state.activeTab] || renderMergeBoard)();
+  renderCustomizeModal();
 }
 

@@ -7,7 +7,13 @@ function renderHeader(){
   document.getElementById('bounty-val').textContent = fmt(state.bounty||0);
   const avatarCanvas = document.getElementById('headerAvatarCanvas');
   if(avatarCanvas){
-    drawAvatarOnCanvas(avatarCanvas, state.avatar);
+    drawAvatarOnCanvas(avatarCanvas, captainAvatarChoices());
+    avatarCanvas.title = 'Edit your character';
+    avatarCanvas.onclick = ()=>{ state.activeTab = 'avatar'; renderAll(); };
+  }
+  const flagCanvas = document.getElementById('headerFlagCanvas');
+  if(flagCanvas){
+    drawFlagPreview(flagCanvas);
   }
   const subtitle = document.getElementById('subtitle-text');
   if(subtitle) subtitle.textContent = headerSubtitle();
@@ -54,9 +60,9 @@ function renderHeaderNav(){
   const nav = document.getElementById('headerNav');
   if(!nav) return;
   const defs = [
-    {key:'avatar', label:'Character'},
     {key:'logbook', label:'Logbook'},
     {key:'worldmap', label:'World Map'},
+    {key:'info', label:'How to Play'},
   ];
   nav.innerHTML = '';
   defs.forEach(d=>{

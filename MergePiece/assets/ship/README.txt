@@ -51,12 +51,16 @@ THE FLAG (no file needed)
 ---------------------------
 Ship tab also has a "Flag" sub-tab where the player paints their own
 pirate flag pixel-by-pixel, in-browser — that one's rendered live from
-the pixel data, not a file you draw. It's a 30x20 pixel design, shown
-in the TOP-RIGHT corner of this scene (roughly a 60x40px area, from
-246 to 306 horizontally and 10 to 50 vertically, at the default
-320x180 canvas size), standing in for a flag on the mast. If you want
-it to line up with an actual mast/flagpole in your art, draw that
-mast reaching into the top-right corner of dock_background.png.
+the pixel data, not a file you draw. It's a 30x30 pixel design, drawn
+straight onto the blank stretch of the ship's main sail (nudged a bit
+down-right of that patch's plain center point — see ship-data.js).
+Hand-picked for the current dock_background.png (1407x768, open sail
+canvas roughly x=860-1080, y=15-230). See drawFlagOnScene() in
+ship-data.js. If dock_background.png ever gets redrawn at a different
+size or the sail moves, those numbers need to move with it, or the
+flag will land somewhere else on the scene. The same design also shows
+up in the header (top-left, next to the title) — see
+drawFlagPreview() in flag-data.js.
 
 GETTING STARTED
 ----------------

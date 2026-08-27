@@ -102,9 +102,11 @@ function islandBountyReward(sectionIndex, island){
 }
 
 function islandEnemyName(section, island){
-  if(island.boss) return section.bossEnemy || `${section.label}'s Guardian`;
-  const pool = island.enemies || [];
-  return pool.length ? pool[(island.layer+island.slot) % pool.length] : 'a rogue crew';
+  // islandVillainDisplayName() (worldmap-data.js) covers both boss islands
+  // (section.bossEnemy) and generated hasBoss villains — this fallback
+  // only matters for an island with neither, which shouldn't reach a fight
+  // at all (see the hasBoss gate in renderIslandOrders()).
+  return islandVillainDisplayName(island) || (island.enemies && island.enemies[0]) || 'a rogue crew';
 }
 
 // A recruit candidate's own Bounty, set the moment they're found — scales
@@ -171,6 +173,30 @@ function partyRoster(){
     });
 }
 
+// partyRoster() plus, for a hasBoss island with an ally who hasn't already
+// been recruited, one extra entry for that ally — they fight alongside the
+// real crew for this battle only (same stat shape/formulas as any other
+// roster member, via crewAttack()), without touching state.crewRecruited
+// or state.bestEver. That only happens if the player recruits them
+// afterward (see fightIslandBoss() below). Already-recruited allies don't
+// get double-counted — they're already in the real roster from
+// partyRoster() itself.
+function partyRosterForFight(island){
+  const roster = partyRoster();
+  const ally = island.hasBoss && island.ally;
+  if(!ally || state.crewRecruited[ally.roleKey]) return roster;
+  const sectionIndex = sectionIndexOf(island);
+  const bounty = recruitBounty(sectionIndex, island);
+  const weapon = allyWeapon(ally);
+  const weaponTier = weapon ? weaponTierForRecruit(sectionIndex, island) : 0;
+  roster.push({
+    key: `ally_${island.id}`, label: `${ally.name} (ally)`, tier: 1, bounty,
+    weapon, weaponTier, fruit: null, effects: [],
+    atk: crewAttack(1, bounty, weaponTier), def: 3, hp: 35,
+  });
+  return roster;
+}
+
 function partyTotals(roster){
   return {
     atk: roster.reduce((s,m)=>s+m.atk, 0),
@@ -189,7 +215,7 @@ function simulateFight(island){
   const sectionIndex = sectionIndexOf(island);
   const enemyName = islandEnemyName(section, island);
   const { hp: enemyMaxHp, atk: enemyAtkBase, fruitFlavor } = islandEnemyPower(sectionIndex, island);
-  const roster = partyRoster();
+  const roster = partyRosterForFight(island);
 
   const log = [];
   if(fruitFlavor) log.push(`${enemyName} is ${fruitFlavor} — they've eaten a Magic Fruit of their own!`);
@@ -304,6 +330,7 @@ function fightIslandBoss(island){
   const result = simulateFight(island);
   const { enemyName, enemyMaxHp, partyHp, memberDamage, log, won, sectionIndex } = result;
   let reward = null;
+  let allyCandidateId = null;
 
   if(won){
     state.worldMap.bossDefeated[island.id] = true;
@@ -316,11 +343,13 @@ function fightIslandBoss(island){
     // Each fighter's own feat: a share of the island's Bounty proportional
     // to how much of the crew's own damage across the whole fight was
     // theirs (the untargeted Combat Power bonus isn't anyone's personal
-    // feat, so it's excluded from the split).
+    // feat, so it's excluded from the split). The story ally isn't a real
+    // crew member yet (see below), so their damage share is skipped here —
+    // it'd just be dead state under a throwaway key.
     const totalCrewDamage = Object.values(memberDamage).reduce((s,d)=>s+d, 0);
     if(totalCrewDamage>0){
       Object.entries(memberDamage).forEach(([key,dmg])=>{
-        if(dmg<=0) return;
+        if(dmg<=0 || key.startsWith('ally_')) return;
         const share = Math.round(bounty * (dmg/totalCrewDamage));
         state.crewBounty[key] = (state.crewBounty[key]||0) + share;
       });
@@ -332,12 +361,30 @@ function fightIslandBoss(island){
       lootItem = { id:++itemId, name, source:`${island.name}'s guardian`, value };
       state.inventory.push(lootItem);
     }
-    reward = { bounty, gold, renown:renownGain, lootItem };
-    toast(`Victory! ${island.name} claimed — +${fmt(bounty)} Bounty, +${gold}g, +${renownGain}R.`, 4400);
+    // See rollLootWardrobeUnlock() in worldmap-data.js — a chance this
+    // haul also turns up something wearable, unlocked account-wide same as
+    // buying it from the Shop would.
+    const wardrobeFind = rollLootWardrobeUnlock();
+    reward = { bounty, gold, renown:renownGain, lootItem, wardrobeFind };
+
+    // The story ally fought at your side (see partyRosterForFight() above)
+    // — now that it's won, offer to recruit them for real. Reuses
+    // state.recruitCandidates/recruitCandidate()/dismissCandidate() as-is,
+    // so they also still show up on the Merge Deck's own recruit panel if
+    // not resolved from here immediately (see allyToCandidate() in
+    // worldmap-data.js).
+    if(island.hasBoss && island.ally){
+      const candidate = allyToCandidate(island);
+      state.recruitCandidates.push(candidate);
+      allyCandidateId = candidate.id;
+      state.worldMap.allyRecruit = { islandId: island.id, candidateId: candidate.id };
+    }
+
+    toast(`Victory! ${island.name} claimed — +${fmt(bounty)} Bounty, +${gold}g, +${renownGain}R.${wardrobeFind ? ` Tucked in with the haul: ${wardrobeFind} — now unlocked for the whole crew.` : ''}`, 4400);
   } else {
     toast(`${enemyName} holds the line — the crew is left with ${fmt(partyHp)} HP. Merge, recruit, or feed someone a Magic Fruit, then try again.`, 4400);
   }
 
-  state.worldMap.lastFight = { islandId:island.id, enemyName, enemyHp:result.enemyHp, enemyMaxHp, partyHp, partyMaxHp:result.partyMaxHp, log, won, reward };
+  state.worldMap.lastFight = { islandId:island.id, enemyName, enemyHp:result.enemyHp, enemyMaxHp, partyHp, partyMaxHp:result.partyMaxHp, log, won, reward, allyCandidateId };
   renderAll();
 }

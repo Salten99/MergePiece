@@ -133,6 +133,13 @@ header{
   image-rendering:pixelated; image-rendering:crisp-edges;
   border-radius:6px; border:2px solid var(--parchment-shadow); background:rgba(0,0,0,0.15);
   display:block; height:46px; width:auto;
+  cursor:pointer; transition:border-color .15s, box-shadow .15s;
+}
+.header-avatar:hover{border-color:var(--gold-light); box-shadow:0 0 8px rgba(232,199,126,0.5);}
+.header-flag{
+  image-rendering:pixelated; image-rendering:crisp-edges;
+  border-radius:6px; border:2px solid var(--parchment-shadow); background:#000;
+  display:block; height:46px; width:46px; flex-shrink:0;
 }
 h1{
   font-family:'Fraunces', serif;
@@ -364,37 +371,37 @@ main{background:var(--wood-deck-bg); padding:14px 26px 26px; min-height:420px;}
   box-shadow:inset 0 0 26px rgba(0,0,0,0.4);
   outline:2px solid var(--gold); outline-offset:-9px;
 }
-/* View Character: dress the same frame up as the inside of the captain's
-   quarters — porthole with a sea view, lantern glow, a ceiling beam and a
-   rug underfoot — all done in gradients so it needs no art assets. */
-.character-frame.captains-quarters{
+/* The wardrobe popup's "changing room" backdrop — assets/character/
+   changing_room.png, with a translucent dark scrim so the existing light
+   parchment-colored headings/chips (styled for the old flat wood-plank
+   background) stay legible over the busier painted scene. */
+.character-frame.changing-room{
   background:
-    /* brass-ringed porthole, sea and sky beyond the glass */
-    radial-gradient(circle at 84% 18%, #cfeae6 0%, #8cc4c2 16%, #4d8f92 34%, #2c6367 44%, transparent 45%),
-    radial-gradient(circle at 84% 18%, transparent 44.5%, #e8c77e 44.5% 47%, #7a5a22 47% 48.5%, transparent 48.5%),
-    /* warm lantern glow, lower-left */
-    radial-gradient(circle at 10% 86%, rgba(255,196,110,0.32), transparent 42%),
-    /* ceiling beam shadow */
-    linear-gradient(180deg, rgba(0,0,0,0.35) 0%, transparent 6%),
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.06) 0 2px, transparent 2px 8px),
-    linear-gradient(160deg, #6b4226, #4a2d18);
+    linear-gradient(165deg, rgba(20,12,6,0.5) 0%, rgba(12,7,4,0.62) 100%),
+    url("../assets/character/changing_room.png");
+  /* "contain" (not "cover") so the whole painted scene is always visible,
+     never cropped at the edges — a tall min-height gives that full image
+     room to display large rather than shrinking down small and
+     letterboxing, roughly matching the source art's own proportions. */
+  background-size: auto, contain;
+  background-position: 0 0, center top;
+  background-repeat: no-repeat, no-repeat;
+  min-height:720px;
 }
-.character-frame.captains-quarters::before{
-  /* rolled rug along the floor — sits behind the content, z-index:-1 */
-  content:''; position:absolute; z-index:-1; left:6%; right:6%; bottom:0; height:15%;
+
+/* The Character tab's own full-page backdrop — a weapons-rack cabin wall
+   (assets/character/custom_background.png), distinct from the Crew tab's
+   changing-room popup above so each has its own identity. Same
+   contain/min-height treatment for the same reason: show the whole scene,
+   never cropped, at a large size instead of shrinking small. */
+.character-frame.custom-background{
   background:
-    repeating-linear-gradient(135deg, #8a2f2c 0 14px, #6e2320 14px 28px, #c9a24a 28px 32px);
-  border-radius:6px 6px 0 0;
-  box-shadow:0 -2px 10px rgba(0,0,0,0.35), inset 0 0 0 3px rgba(0,0,0,0.25);
-  opacity:0.85;
-  pointer-events:none;
-}
-.character-frame.captains-quarters::after{
-  /* porthole highlight glint — sits behind the content, z-index:-1 */
-  content:''; position:absolute; z-index:-1; top:9%; right:11.5%; width:5%; aspect-ratio:1;
-  background:radial-gradient(circle, rgba(255,255,255,0.55), transparent 70%);
-  border-radius:50%;
-  pointer-events:none;
+    linear-gradient(165deg, rgba(20,12,6,0.5) 0%, rgba(12,7,4,0.62) 100%),
+    url("../assets/character/custom_background.png");
+  background-size: auto, contain;
+  background-position: 0 0, center top;
+  background-repeat: no-repeat, no-repeat;
+  min-height:720px;
 }
 .subtab-toggle{display:flex; gap:8px; margin-top:6px;}
 .subtab-btn{
@@ -412,9 +419,26 @@ main{background:var(--wood-deck-bg); padding:14px 26px 26px; min-height:420px;}
 }
 .character-stat-row span:first-child{color:#c9b192; font-weight:700;}
 .avatar-canvas-frame{
-  background:rgba(0,0,0,0.25); border:2px solid rgba(0,0,0,0.3); border-radius:12px; padding:14px;
+  background:
+    linear-gradient(165deg, rgba(20,12,6,0.35) 0%, rgba(12,7,4,0.5) 100%),
+    url("../assets/character/changing_room.png");
+  background-size: auto, cover;
+  background-position: 0 0, center top;
+  background-repeat: no-repeat, no-repeat;
+  border:2px solid rgba(0,0,0,0.3); border-radius:12px; padding:14px;
   width:240px; height:320px;
+  /* Deliberately kept separate from whichever page/popup this frame sits
+     in (the Character tab's custom_background.png, the changing-room
+     popup's own background, etc.) — this small preview box always shows
+     the same captain's-quarters scene regardless of the surrounding page. */
   position:relative; overflow:hidden; box-sizing:content-box;
+}
+/* The changing-room popup's preview is meant to visually fill its bigger
+   backdrop (see .character-frame.changing-room above) — same frame,
+   just scaled up. Compound selector for specificity over the base rule
+   above regardless of declaration order. */
+.avatar-canvas-frame.changing-room-canvas-frame{
+  width:340px; height:460px;
 }
 .avatar-canvas{
   image-rendering:pixelated; image-rendering:crisp-edges; display:block;
@@ -422,7 +446,18 @@ main{background:var(--wood-deck-bg); padding:14px 26px 26px; min-height:420px;}
 }
 .avatar-section{width:100%;}
 .avatar-section-title{font-family:'Fraunces',serif; font-weight:700; color:var(--parchment); font-size:13.5px; margin-bottom:8px;}
+.info-section{padding-bottom:18px; margin-bottom:18px; border-bottom:1px dashed rgba(255,255,255,0.12);}
+.info-section:last-child{border-bottom:none; margin-bottom:0; padding-bottom:0;}
 .avatar-swatch-row{display:flex; gap:8px; flex-wrap:wrap;}
+/* All options squeeze onto one row instead of wrapping — used for Body
+   Type (8 options) so the whole set reads as one strip to compare. */
+.avatar-swatch-row.one-line{flex-wrap:nowrap; gap:4px;}
+.avatar-swatch-row.one-line .avatar-swatch{flex:1 1 0; min-width:0; padding:5px 3px;}
+.avatar-swatch-row.one-line .avatar-thumb{width:100%; height:auto;}
+.avatar-swatch-row.one-line .avatar-swatch-label{
+  font-size:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+}
+.avatar-swatch-row.one-line .avatar-swatch.locked .avatar-swatch-label{max-width:100%;}
 .avatar-swatch{
   display:flex; flex-direction:column; align-items:center; gap:5px;
   background:rgba(255,255,255,0.04); border:2px solid rgba(255,255,255,0.12); border-radius:8px;
@@ -441,6 +476,50 @@ main{background:var(--wood-deck-bg); padding:14px 26px 26px; min-height:420px;}
   border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.2); color:#8FB4B6;
 }
 .avatar-asset-chip.loaded{color:var(--teal-light); border-color:rgba(77,169,162,0.4);}
+
+.hue-slider-row{display:flex; align-items:center; gap:10px;}
+/* Stops match hairSpectrumFilter()'s zones exactly (avatar-data.js):
+   white 0-15%, full hue sweep 15-85%, black 85-100%. */
+.hue-slider{
+  flex:1; -webkit-appearance:none; appearance:none; height:14px; border-radius:7px;
+  background:linear-gradient(90deg,
+    #fff 0%, red 15%, yellow 26.7%, lime 38.3%, cyan 50%, blue 61.7%, magenta 73.3%, red 85%, #000 100%);
+  border:2px solid rgba(0,0,0,0.3); cursor:pointer;
+}
+.hue-slider::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none; width:18px; height:18px; border-radius:50%;
+  background:var(--parchment); border:2px solid rgba(0,0,0,0.4); box-shadow:0 1px 3px rgba(0,0,0,0.5); cursor:pointer;
+}
+.hue-slider::-moz-range-thumb{
+  width:18px; height:18px; border-radius:50%;
+  background:var(--parchment); border:2px solid rgba(0,0,0,0.4); box-shadow:0 1px 3px rgba(0,0,0,0.5); cursor:pointer;
+}
+.wardrobe-icon-row{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:14px;}
+.wardrobe-icon-btn{
+  display:flex; flex-direction:column; align-items:center; gap:3px; width:78px;
+  background:rgba(0,0,0,0.35); border:2px solid rgba(255,255,255,0.15); border-radius:10px;
+  padding:9px 6px; cursor:pointer; transition:border-color .12s, background .12s;
+}
+.wardrobe-icon-btn:hover{background:rgba(0,0,0,0.48); border-color:rgba(255,255,255,0.32);}
+.wardrobe-icon-btn.active{border-color:var(--gold-light); background:rgba(232,199,126,0.18); box-shadow:0 0 8px rgba(232,199,126,0.4);}
+.wardrobe-icon-glyph{font-size:22px; line-height:1;}
+.wardrobe-icon-label{font-family:'Fraunces',serif; font-weight:700; font-size:11px; color:var(--parchment);}
+.wardrobe-icon-current{font-family:'JetBrains Mono',monospace; font-size:9px; color:#B8CFCF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
+
+/* Wardrobe customize popup — shared by the Crew tab (any recruited member,
+   including Captain) and the Character tab's "Customize Wardrobe" button.
+   Rendered into #modalRoot from renderAll(), independent of whichever tab
+   is actually active, so it reads as a true popup rather than inline page
+   content. */
+.modal-overlay{
+  position:fixed; inset:0; z-index:1000;
+  background:rgba(8,14,16,0.72);
+  display:flex; align-items:flex-start; justify-content:center;
+  padding:40px 14px; overflow-y:auto;
+}
+.modal-panel{
+  width:100%; max-width:520px; margin-top:auto; margin-bottom:auto;
+}
 .avatar-asset-chip.missing{color:#D98B7A; border-color:rgba(217,139,122,0.35);}
 
 /* ---------- Logbook ---------- */
@@ -472,10 +551,22 @@ main{background:var(--wood-deck-bg); padding:14px 26px 26px; min-height:420px;}
 .crew-room-portrait{
   position:absolute; transform:translate(-50%,-50%) scale(var(--portrait-scale, 1));
   opacity:0.3; filter:grayscale(1); transition:opacity .2s, filter .2s; cursor:default;
+  /* Width as a % of the room itself (not a fixed px size) so the avatar
+     scales proportionally with however big the room is actually
+     rendered, instead of staying a fixed size in a responsive box. */
+  width:9%;
 }
+/* The captain (the player's own character) — width is 40% smaller than
+   a first pass at this (19% -> 11%) after standing out too much. */
+.crew-room-portrait.captain-portrait{ width:11%; }
 .crew-room-portrait.recruited{opacity:1; filter:none;}
 .crew-room-portrait .class-icon{box-shadow:0 0 0 2px rgba(255,255,255,0.15);}
 .crew-room-portrait.recruited .class-icon{box-shadow:0 0 0 2px var(--gold-light), 0 0 10px rgba(232,199,126,0.5);}
+.crew-room-avatar{
+  display:block; width:100%; height:auto;
+  image-rendering:pixelated; image-rendering:crisp-edges;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,0.55));
+}
 
 .ship-scene-wrap{margin-bottom:24px;}
 .ship-scene-frame{
@@ -490,7 +581,7 @@ main{background:var(--wood-deck-bg); padding:14px 26px 26px; min-height:420px;}
   display:inline-flex; flex-shrink:0;
 }
 .flag-grid{
-  display:grid; width:300px; height:200px;
+  display:grid; width:300px; height:300px;
   border:1px solid rgba(255,255,255,0.15);
 }
 .flag-cell{
@@ -515,7 +606,12 @@ main{background:var(--wood-deck-bg); padding:14px 26px 26px; min-height:420px;}
 
 /* ---------- World Map ---------- */
 /* World Map tab backdrop — a hand-drawn treasure-map illustration
-   (assets/worldmap/map_background.png), covering the whole tab. */
+   (assets/worldmap/map_background.png), scaled to always fill the tab's
+   full width (background-size width locked to 100%, height following
+   proportionally) — on a tall/narrow map like this one, that usually
+   means it runs past the bottom of a short section stack rather than
+   shrinking to fit; overflow:hidden on this element just clips it there
+   instead of squeezing it down to fit. */
 .worldmap-ocean{
   position:relative; z-index:0; overflow:hidden;
   border-radius:14px; padding:20px; margin:-4px -6px 0; width:calc(100% + 12px);
@@ -525,7 +621,7 @@ main{background:var(--wood-deck-bg); padding:14px 26px 26px; min-height:420px;}
   background-image:
     linear-gradient(165deg, rgba(214,173,74,0.68) 0%, rgba(179,136,46,0.74) 100%),
     url("../assets/worldmap/map_background.png");
-  background-size: auto, cover;
+  background-size: auto, 100% auto;
   background-position: 0 0, center top;
   background-repeat: no-repeat, no-repeat;
 }
@@ -657,7 +753,6 @@ main{background:var(--wood-deck-bg); padding:14px 26px 26px; min-height:420px;}
 .map-node-name{font-family:'JetBrains Mono',monospace; font-size:9.5px; color:var(--parchment); text-align:center; line-height:1.25;}
 .avatar-height-row{display:flex; align-items:center; gap:12px;}
 .avatar-height-slider{flex:1; max-width:280px; accent-color:var(--gold);}
-.avatar-height-readout{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--parchment); min-width:38px;}
 
 /* ---------- Toast ---------- */
 #toast{
@@ -670,6 +765,39 @@ main{background:var(--wood-deck-bg); padding:14px 26px 26px; min-height:420px;}
 
 /* ---------- Crew / Ship / Fleet / Home Island (collection tabs) ---------- */
 .homebase-wrap{display:flex; flex-direction:column; gap:26px;}
+
+/* The Shop tab's "Parrot's Plunder Trading Post" backdrop (assets/
+   environment/shop.png) — a fixed-aspect art layer sized to match the
+   source image exactly (so percentage offsets below land on the actual
+   painted shelves/counters), with each section pinned to one surface,
+   same top-to-bottom order as the art: top shelf, lower shelf, bench,
+   floor counter. */
+.shop-art-layer{
+  position:relative; width:100%; aspect-ratio:847/1264;
+  border-radius:14px; overflow:hidden;
+  background:
+    linear-gradient(165deg, rgba(20,12,6,0.1) 0%, rgba(12,7,4,0.3) 100%),
+    url("../assets/environment/shop.png");
+  background-size: auto, contain;
+  background-position: 0 0, center top;
+  background-repeat: no-repeat, no-repeat;
+  box-shadow:inset 0 0 30px rgba(0,0,0,0.5);
+}
+.avatar-section.shop-shelf-section{
+  position:absolute; left:8%; width:84%;
+}
+.shop-shelf-section .avatar-section-title,
+.shop-shelf-section .hb-sub{
+  text-shadow:0 1px 5px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.7);
+}
+.shop-shelf-section .hb-grid{
+  background:rgba(18,11,5,0.62); backdrop-filter:blur(1px);
+  border:1px solid rgba(232,199,126,0.3); border-radius:10px; padding:8px;
+}
+.shop-shelf-weapons{ top:29%; }
+.shop-shelf-powerups{ top:43%; }
+.shop-shelf-trim{ top:60%; }
+.shop-shelf-wardrobe{ top:80%; }
 .hb-title{font-family:'Fraunces',serif; color:var(--parchment); font-size:17px; font-weight:700;}
 .hb-sub{color:#9FC2C4; font-size:12px; margin-top:2px; margin-bottom:10px;}
 .island-plot{
