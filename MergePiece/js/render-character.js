@@ -78,13 +78,15 @@ function renderCaptainStatsSection(){
   statsSection.className = 'avatar-section';
   statsSection.innerHTML = `<div class="avatar-section-title">⚓ Captain's Record</div>
     <div class="character-stat-list">
-      <div class="character-stat-row"><span>Captain</span><span>${state.playerName || 'Unnamed'}${level ? ` (${level})` : ''}</span></div>
+      <div class="character-stat-row"><span>Captain</span><span class="captain-name"></span></div>
       <div class="character-stat-row"><span>Rank</span><span>${captainRank} Captain (Tier ${captainTier}/8) — merge Captain tiles to climb</span></div>
       <div class="character-stat-row"><span>Bounty</span><span>${fmt(state.bounty||0)}g — claim islands and win their boss fights to raise it</span></div>
       <div class="character-stat-row"><span>Combat Power</span><span>${state.combatPower||0} — cash in Legendary tiles on the Merge Deck; boosts fight damage</span></div>
       <div class="character-stat-row"><span>Magic Fruit</span><span>${captainFruit ? `🍈 ${captainFruit.name} — ${fruitSubtitle(captainFruit)}` : 'None yet — offer a found fruit to yourself from the Crew tab'}</span></div>
       ${captainFruit ? `<div class="character-stat-row"><span>Fruit Combat Bonus</span><span>+${fruitCombatStats(captainFruit).atk} ATK / +${fruitCombatStats(captainFruit).def} DEF / +${fruitCombatStats(captainFruit).hp} HP — ${fruitEffects(captainFruit).map(e=>e.label).join(', ')}</span></div>` : ''}
     </div>`;
+  // Typed by the player, so set as plain text — never parsed as HTML.
+  statsSection.querySelector('.captain-name').textContent = `${state.playerName || 'Unnamed'}${level ? ` (${level})` : ''}`;
   return statsSection;
 }
 

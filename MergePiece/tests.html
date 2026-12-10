@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Merge Piece — Tests</title>
+<style>body{font:14px monospace;padding:16px} .pass{color:#1a7f37} .fail{color:#c00;font-weight:bold}</style>
+</head>
+<body>
+<h1>Merge Piece tests</h1>
+<p>Open this file in a browser. Every line should be green.</p>
+<ul id="results"></ul>
+
+<!-- Same load order as mergepiece_prototype.html, minus init.js (no first draw). -->
+<script src="js/theme.js"></script>
+<script src="js/fruit-data.js"></script>
+<script src="js/worldmap-data.js"></script>
+<script src="js/combat-data.js"></script>
+<script src="js/items-data.js"></script>
+<script src="js/avatar-data.js"></script>
+<script src="js/flag-data.js"></script>
+<script src="js/shop-data.js"></script>
+<script src="js/crew-data.js"></script>
+<script src="js/ship-data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/render-shell.js"></script>
+<script src="js/render-character.js"></script>
+<script src="js/render-merge.js"></script>
+<script src="js/render-crew-ship.js"></script>
+<script src="js/render-fleet-home.js"></script>
+<script src="js/render-shop-logbook.js"></script>
+<script src="js/render-worldmap.js"></script>
+<script src="js/render-info.js"></script>
+<script src="js/actions.js"></script>
+<script>
+// No screen to draw on here — the game logic is what's under test.
+renderAll = ()=>{};
+toast = ()=>{};
+
+const results = document.getElementById('results');
+function test(name, fn){
+  const li = document.createElement('li');
+  state = JSON.parse(DEFAULT_STATE_JSON); // every test starts from a fresh game
+  try{ fn(); li.className = 'pass'; li.textContent = `PASS  ${name}`; }
+  catch(e){ li.className = 'fail'; li.textContent = `FAIL  ${name} — ${e.message}`; }
+  results.appendChild(li);
+}
+function assert(cond, msg){ if(!cond) throw new Error(msg); }
+
+// Loading touches the real save slot, so the player's own save is put back afterwards.
+function withSave(raw, fn){
+  const backup = localStorage.getItem(SAVE_KEY);
+  try{ localStorage.setItem(SAVE_KEY, raw); fn(); }
+  finally{ backup===null ? localStorage.removeItem(SAVE_KEY) : localStorage.setItem(SAVE_KEY, backup); }
+}
+
+test('two matching tiles merge into one tile a tier higher', ()=>{
+  const cls = TRACKS.treasure.classes.find(c=>c.key!=='ledger_pages').key;
+  state.board[0] = {id:1, track:'treasure', classKey:cls, tier:1};
+  state.board[1] = {id:2, track:'treasure', classKey:cls, tier:1};
+  const gold = state.gold;
+  attemptMerge(0, 1);
+  assert(state.board[0]===null, 'source square should be empty');
+  assert(state.board[1].tier===2, 'target should be tier 2');
+  assert(state.gold===gold+10, 'merge into tier 2 should pay 10g');
+  assert(state.bestEver.treasure[cls]===2, 'best-ever rank should be recorded');
+});
+
+test('first Legendary on a class earns an Island; Legendary tiles never merge', ()=>{
+  const cls = TRACKS.ship.classes[0].key;
+  state.board[0] = {id:1, track:'ship', classKey:cls, tier:7};
+  state.board[1] = {id:2, track:'ship', classKey:cls, tier:7};
+  attemptMerge(0, 1);
+  assert(state.board[1].tier===MAX_TIER, 'should reach Legendary');
+  assert(state.islandsReady===1, 'should earn one Island');
+  state.board[2] = {id:3, track:'ship', classKey:cls, tier:MAX_TIER};
+  assert(!isValidDropTarget(1, 2), 'two Legendary tiles must not be mergeable');
+});
+
+test('an old save missing newer fields loads and fills them in', ()=>{
+  const old = JSON.parse(DEFAULT_STATE_JSON);
+  delete old.powerUps; delete old.unclaimedFruitIds; delete old.worldMap.storyStage;
+  old.avatar = { build:'lean', skin:'fair', hair:'crop' }; // pre-rework avatar
+  old.gold = 999;
+  withSave(JSON.stringify({ state: old, itemId: 42 }), loadGame);
+  assert(state.gold===999, 'saved values should be kept');
+  assert(state.powerUps && state.powerUps.doubleMerge===0, 'powerUps should be filled in');
+  assert(Array.isArray(state.unclaimedFruitIds), 'unclaimedFruitIds should be filled in');
+  assert(state.worldMap.storyStage && typeof state.worldMap.storyStage==='object', 'worldMap.storyStage should be filled in');
+  assert(state.avatar.build==='type1' && state.avatar.skin===undefined, 'old avatar should be migrated');
+  assert(state.avatar.hairColor===null, 'new avatar fields should be filled in');
+  assert(itemId===42, 'itemId should be restored');
+});
+
+test('a broken save leaves the fresh game in place', ()=>{
+  ['{"state":null}', '{"state":{"avatar":null,"worldMap":5}}', 'not json'].forEach(raw=>{
+    state = JSON.parse(DEFAULT_STATE_JSON);
+    withSave(raw, loadGame);
+    assert(state.gold===60 && Array.isArray(state.board), `fresh game should survive save: ${raw}`);
+  });
+});
+
+test('claiming a no-boss island pays out once', ()=>{
+  const island = WORLD_MAP.sections[0].islands.find(i=>!i.shop && i.items && i.items.length);
+  const bounty = state.bounty;
+  claimIslandReward(island);
+  claimIslandReward(island);
+  assert(state.worldMap.bossDefeated[island.id], 'island should be marked resolved');
+  assert(state.bounty===bounty + islandBountyReward(sectionIndexOf(island), island), 'bounty should be paid exactly once');
+  assert(state.inventory.length===1, 'one loot item expected');
+});
+
+test("the player's name is shown as text, not HTML", ()=>{
+  state.playerName = '<img src=x onerror="window.__pwned=1">';
+  const el = renderCaptainStatsSection();
+  assert(!el.querySelector('img'), 'name must not create elements');
+  assert(el.querySelector('.captain-name').textContent.startsWith('<img'), 'name should show as typed');
+});
+</script>
+</body>
+</html>

@@ -7,3 +7,6 @@ desktop.ini
 # Editor
 .vscode/
 *.swp
+
+# Source/reference art packs (third-party licenses; not used by the game)
+art/

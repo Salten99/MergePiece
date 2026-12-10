@@ -794,25 +794,34 @@ function rollLootWardrobeUnlock(){
   return pick.opt.label;
 }
 
-function claimIslandReward(island){
-  if(state.worldMap.bossDefeated[island.id]) return;
+// The one payout for resolving an island — shared by claimIslandReward()
+// below (no boss) and fightIslandBoss() in combat-data.js (boss won), so
+// both kinds of island stay tuned the same. lootBonus is extra loot value
+// on top of the base (the boss fight passes its own).
+function grantIslandReward(island, lootSource, lootBonus){
   state.worldMap.bossDefeated[island.id] = true;
   const sIdx = sectionIndexOf(island);
   const bounty = islandBountyReward(sIdx, island);
   const gold = Math.round(bounty/50);
-  const renownGain = Math.round(bounty/100);
+  const renown = Math.round(bounty/100);
   state.bounty += bounty;
   state.gold += gold;
-  state.renown += renownGain;
+  state.renown += renown;
   let lootItem = null;
   if(island.items && island.items.length){
     const name = island.items[Math.floor(Math.random()*island.items.length)];
-    const value = 40 + island.layer*15 + sIdx*40;
-    lootItem = { id:++itemId, name, source:island.name, value };
+    const value = 40 + island.layer*15 + sIdx*40 + lootBonus;
+    lootItem = { id:++itemId, name, source:lootSource, value };
     state.inventory.push(lootItem);
   }
   const wardrobeFind = rollLootWardrobeUnlock();
-  toast(`${island.name} secured! The locals are grateful${lootItem ? ` and pass along a ${lootItem.name}` : ''}. +${fmt(bounty)} Bounty, +${gold}g, +${renownGain}R.${wardrobeFind ? ` Tucked in with it: ${wardrobeFind} — now unlocked for the whole crew.` : ''}`, 4400);
+  return { bounty, gold, renown, lootItem, wardrobeFind };
+}
+
+function claimIslandReward(island){
+  if(state.worldMap.bossDefeated[island.id]) return;
+  const { bounty, gold, renown, lootItem, wardrobeFind } = grantIslandReward(island, island.name, 0);
+  toast(`${island.name} secured! The locals are grateful${lootItem ? ` and pass along a ${lootItem.name}` : ''}. +${fmt(bounty)} Bounty, +${gold}g, +${renown}R.${wardrobeFind ? ` Tucked in with it: ${wardrobeFind} — now unlocked for the whole crew.` : ''}`, 4400);
   renderAll();
 }
 

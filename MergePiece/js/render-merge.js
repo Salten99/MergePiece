@@ -131,43 +131,41 @@ function renderMergeBoard(){
 
   main.appendChild(renderMergeDeckOrders());
 
+  // Every slot carries data-idx (even empty ones) so a drag's drop target
+  // can be resolved from a raw pointer position — see beginItemDrag() /
+  // onItemDragMove() in actions.js.
   const grid = document.createElement('div');
   grid.className = 'grid';
   state.board.forEach((item, idx)=>{
     const slot = document.createElement('div');
     slot.className = 'slot';
+    slot.dataset.idx = idx;
     if(item){
       const cfg = TRACKS[item.track];
       const cls = cfg.classes.find(c=>c.key===item.classKey);
       const el = document.createElement('div');
-      const isSel = state.selected === idx;
-      el.className = `item t${item.tier} ${cfg.ribbonClass}` + (isSel? ' selected':'');
+      el.className = `item t${item.tier} ${cfg.ribbonClass}`;
       el.innerHTML = `<span class="letter">${cls.letter}</span>${tieredItemIconHtml(item.track, item.classKey, item.tier)}<span class="pips">${'●'.repeat(item.tier).split('').map(()=>'<span></span>').join('')}</span>`;
       el.title = `${tierName(item.track, item.classKey, item.tier)} (Tier ${item.tier})`;
-      el.onclick = ()=> onItemClick(idx);
+      el.onpointerdown = (e)=> beginItemDrag(idx, e);
+      // Cashing in is its own small button right on the tile — dragging a
+      // maxed tile has nowhere valid to go (nothing left to merge it
+      // into), so this replaces the old select-then-click-a-button flow.
+      if(canCashIn(item)){
+        const cashBtn = document.createElement('button');
+        cashBtn.type = 'button';
+        cashBtn.className = 'item-cash-btn';
+        cashBtn.title = 'Cash In (+1 Power, +30g, +15R)';
+        cashBtn.textContent = '⚔';
+        cashBtn.onpointerdown = (e)=> e.stopPropagation();
+        cashBtn.onclick = (e)=>{ e.stopPropagation(); cashInTile(idx); };
+        el.appendChild(cashBtn);
+      }
       slot.appendChild(el);
     }
     grid.appendChild(slot);
   });
   main.appendChild(grid);
-
-  const selectedItem = state.selected!==null ? state.board[state.selected] : null;
-  if(canCashIn(selectedItem)){
-    const cashRow = document.createElement('div');
-    cashRow.className = 'hint-row';
-    cashRow.style.marginTop = '4px';
-    const label = document.createElement('span');
-    label.className = 'hint-chip';
-    label.textContent = `Selected: ${tierName(selectedItem.track, selectedItem.classKey, selectedItem.tier)} — Legendary, nothing left to merge it into.`;
-    cashRow.appendChild(label);
-    const btn = document.createElement('button');
-    btn.className = 'install-btn';
-    btn.style.width = 'auto';
-    btn.textContent = '⚔ Cash In (+1 Power, +30g, +15R)';
-    btn.onclick = cashInSelected;
-    cashRow.appendChild(btn);
-    main.appendChild(cashRow);
-  }
 
   const note = document.createElement('div');
   note.className = 'hint-row';

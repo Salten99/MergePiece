@@ -27,7 +27,6 @@ let state = {
   flag: Array(FLAG_W*FLAG_H).fill(null), // row-major, index = row*FLAG_W+col, value = hex color or null
   flagCurrentColor: '#1A1512',
   board: Array(GRID_SIZE).fill(null), // single shared board: {id, track, classKey, tier}
-  selected: null, // index into board, or null
   // permanent "best rank ever reached" per class. Crew's `captain` role is
   // the player themselves (see playerName) rather than an NPC to recruit,
   // so it starts already at Novice — every other crew role starts
@@ -89,12 +88,15 @@ let state = {
 
 let itemId = 0;
 
+// Snapshot of a fresh game, taken before any save is loaded — loadGame()
+// fills in from here whatever an older save is missing.
+const DEFAULT_STATE_JSON = JSON.stringify(state);
+
 /* ---------------- Save / Load ---------------- */
 // Manual save (Save button in the header) rather than autosave — the
 // whole `state` object is JSON-safe as-is (plain objects/arrays/
 // primitives throughout), so it's saved wholesale rather than field by
-// field; that also means new state fields added later are covered for
-// free. `itemId` travels alongside it so ids assigned after a reload
+// field. `itemId` travels alongside it so ids assigned after a reload
 // never collide with ids already sitting in saved arrays (inventory,
 // fleet, recruitCandidates, board).
 const SAVE_KEY = 'mergepiece_save_v1';
@@ -108,36 +110,35 @@ function saveGame(){
   }
 }
 
+// Saved values win; any field the save lacks (top level, or one level into
+// the nested objects below) comes from a fresh game. So a field added in a
+// later version needs no "if missing" line of its own here.
+const NESTED_STATE_KEYS = ['avatar', 'purchasedWardrobe', 'bestEver', 'worldMap', 'powerUps'];
+function mergeSaveIntoDefaults(savedState){
+  if(!savedState || typeof savedState!=='object') throw new Error('save has no state');
+  const fresh = JSON.parse(DEFAULT_STATE_JSON);
+  const s = { ...fresh, ...savedState };
+  NESTED_STATE_KEYS.forEach(k=>{ s[k] = { ...fresh[k], ...(savedState[k]||{}) }; });
+  // Real migrations — these change data, not just fill in gaps.
+  if(!AVATAR.builds.find(b=>b.key===s.avatar.build)) s.avatar.build = 'type1'; // saves from before the Body Type art rework (old keys: slight/lean/sturdy/broad)
+  delete s.avatar.skin; // Skin Tone picker removed — body art now carries its own fixed tone
+  delete s.selected; // click-to-select merging replaced by drag-and-drop
+  s.worldMap.visited = { ...s.worldMap.visited, sr_home: true }; // saves from before Home Port existed
+  if(!s.worldMap.lastVisitedIslandId) s.worldMap.lastVisitedIslandId = 'sr_home';
+  return s;
+}
+
 function loadGame(){
   let raw;
   try{ raw = localStorage.getItem(SAVE_KEY); } catch(e){ return; }
   if(!raw) return;
   try{
     const saved = JSON.parse(raw);
-    state = saved.state;
+    const merged = mergeSaveIntoDefaults(saved.state);
+    // Assigned only after everything above worked, so a bad save leaves the
+    // fresh game in place instead of a half-loaded one.
+    state = merged;
     itemId = saved.itemId || 0;
-    if(!state.crewRecruited) state.crewRecruited = { captain: true }; // saves from before this field existed
-    if(!state.combatPower) state.combatPower = 0;
-    if(!state.crewBounty) state.crewBounty = { captain: 0 };
-    if(!state.crewWardrobe) state.crewWardrobe = {};
-    if(state.crewCustomizeKey===undefined) state.crewCustomizeKey = null;
-    if(state.wardrobeSubcategory===undefined) state.wardrobeSubcategory = null;
-    if(state.avatar.hairColor===undefined) state.avatar.hairColor = null;
-    if(state.avatar.eyeColor===undefined) state.avatar.eyeColor = null;
-    if(!AVATAR.builds.find(b=>b.key===state.avatar.build)) state.avatar.build = 'type1'; // saves from before the Body Type art rework (old keys: slight/lean/sturdy/broad)
-    if(state.avatar.skin!==undefined) delete state.avatar.skin; // Skin Tone picker removed — body art now carries its own fixed tone
-    if(!state.bounty) state.bounty = 0;
-    if(!state.worldMap.bossDefeated) state.worldMap.bossDefeated = {};
-    if(!state.worldMap.visited.sr_home) state.worldMap.visited.sr_home = true; // saves from before Home Port existed
-    if(!state.worldMap.lastVisitedIslandId) state.worldMap.lastVisitedIslandId = 'sr_home';
-    if(state.worldMap.lastFight===undefined) state.worldMap.lastFight = null;
-    if(state.worldMap.pendingIslandVisit===undefined) state.worldMap.pendingIslandVisit = null;
-    if(state.worldMap.arrivalPopup===undefined) state.worldMap.arrivalPopup = null;
-    if(!state.worldMap.storyStage) state.worldMap.storyStage = {};
-    if(state.worldMap.allyRecruit===undefined) state.worldMap.allyRecruit = null;
-    if(!state.fruitsFound) state.fruitsFound = {};
-    if(!state.crewFruit) state.crewFruit = {};
-    if(!state.unclaimedFruitIds) state.unclaimedFruitIds = [];
   } catch(e){
     // Corrupted save — fall back to the fresh default state above.
   }

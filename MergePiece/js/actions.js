@@ -23,39 +23,119 @@ function canCashIn(item){
   return !!item && item.tier>=MAX_TIER && (item.track==='crew' || item.track==='treasure');
 }
 
-function onItemClick(idx){
-  if(state.selected===null){
-    state.selected = idx;
-    renderAll();
-    return;
-  }
-  if(state.selected===idx){
-    state.selected = null; renderAll(); return;
-  }
-  const a = state.board[state.selected];
-  const b = state.board[idx];
-  if(!a || !b || a.tier!==b.tier || a.classKey!==b.classKey || a.track!==b.track){
-    state.selected = idx; renderAll(); return;
-  }
-  if(a.tier >= MAX_TIER){
-    toast(canCashIn(a) ? 'Already Legendary — select just this tile to Cash It In instead of merging.' : 'Already Legendary — nothing higher to merge into.');
-    state.selected = null; renderAll();
-    return;
-  }
-  attemptMerge(state.selected, idx);
-}
-
-function cashInSelected(){
-  const item = state.selected!==null ? state.board[state.selected] : null;
+function cashInTile(idx){
+  const item = state.board[idx];
   if(!canCashIn(item)) return;
   const name = tierName(item.track, item.classKey, item.tier);
-  state.board[state.selected] = null;
-  state.selected = null;
+  state.board[idx] = null;
   state.gold += 30;
   state.renown += 15;
   state.combatPower = (state.combatPower||0) + 1;
   toast(`Cashed in ${name} — +1 ⚔ Combat Power, +30g, +15R. Boosts damage in island boss fights.`, 3800);
   renderAll();
+}
+
+/* ---------------- Merge Deck drag-and-drop ----------------
+   Dragging one tile onto another merges them (same rules attemptMerge()
+   always enforced); dragging onto an empty square just repositions it —
+   the board has no other reason to care WHERE on it a tile sits, so any
+   open square is a valid destination. Cash In moved to a small button
+   drawn directly on a maxed-out tile (see renderMergeBoard) instead of
+   a separate click-to-select step, since selection doesn't exist anymore.
+
+   Drag progress is UI-only, ephemeral state — not part of `state`
+   (nothing here belongs in a save file), and not even acted on until
+   pointerup, so a cancelled drag never touches the board. */
+let dragState = null;
+const DRAG_THRESHOLD = 6; // px of pointer movement before a press counts as a drag, not a tap
+
+function beginItemDrag(idx, e){
+  if(e.button !== undefined && e.button !== 0) return; // primary mouse button / touch only
+  const el = e.currentTarget;
+  const rect = el.getBoundingClientRect();
+  dragState = {
+    idx, el,
+    startX: e.clientX, startY: e.clientY,
+    offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top,
+    w: rect.width, h: rect.height,
+    dragging: false, ghost: null, hoverIdx: null,
+  };
+  window.addEventListener('pointermove', onItemDragMove);
+  window.addEventListener('pointerup', onItemDragEnd);
+  window.addEventListener('pointercancel', onItemDragEnd);
+}
+
+function isValidDropTarget(fromIdx, toIdx){
+  if(fromIdx===toIdx) return false;
+  const a = state.board[fromIdx];
+  const b = state.board[toIdx];
+  if(!a) return false;
+  if(!b) return true; // any open square is fair game
+  return b.track===a.track && b.classKey===a.classKey && b.tier===a.tier && a.tier < MAX_TIER;
+}
+
+function onItemDragMove(e){
+  if(!dragState) return;
+  const dx = e.clientX - dragState.startX, dy = e.clientY - dragState.startY;
+  if(!dragState.dragging){
+    if(Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    dragState.dragging = true;
+    const ghost = dragState.el.cloneNode(true); // clone before .dragging, or the ghost inherits its 0.3 opacity
+    dragState.el.classList.add('dragging');
+    ghost.classList.add('item-drag-ghost');
+    const cashBtn = ghost.querySelector('.item-cash-btn');
+    if(cashBtn) cashBtn.remove();
+    document.body.appendChild(ghost);
+    dragState.ghost = ghost;
+  }
+  dragState.ghost.style.left = (e.clientX - dragState.offsetX) + 'px';
+  dragState.ghost.style.top = (e.clientY - dragState.offsetY) + 'px';
+  dragState.ghost.style.width = dragState.w + 'px';
+  dragState.ghost.style.height = dragState.h + 'px';
+
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const slot = under && under.closest('.slot');
+  const hoverIdx = slot ? Number(slot.dataset.idx) : null;
+  if(hoverIdx !== dragState.hoverIdx){
+    if(dragState.hoverIdx!==null){
+      const prev = document.querySelector(`.slot[data-idx="${dragState.hoverIdx}"]`);
+      if(prev) prev.classList.remove('drag-target-valid','drag-target-invalid');
+    }
+    dragState.hoverIdx = hoverIdx;
+    if(hoverIdx!==null && slot){
+      slot.classList.add(isValidDropTarget(dragState.idx, hoverIdx) ? 'drag-target-valid' : 'drag-target-invalid');
+    }
+  }
+}
+
+function onItemDragEnd(e){
+  if(!dragState) return;
+  window.removeEventListener('pointermove', onItemDragMove);
+  window.removeEventListener('pointerup', onItemDragEnd);
+  window.removeEventListener('pointercancel', onItemDragEnd);
+
+  const { idx, dragging, ghost, hoverIdx, el } = dragState;
+  if(ghost) ghost.remove();
+  if(el) el.classList.remove('dragging');
+  if(hoverIdx!==null){
+    const slot = document.querySelector(`.slot[data-idx="${hoverIdx}"]`);
+    if(slot) slot.classList.remove('drag-target-valid','drag-target-invalid');
+  }
+
+  if(e.type==='pointercancel'){ /* browser took the gesture — abort, never commit a move */ }
+  else if(dragging && hoverIdx!==null && isValidDropTarget(idx, hoverIdx)){
+    if(!state.board[hoverIdx]){
+      state.board[hoverIdx] = state.board[idx];
+      state.board[idx] = null;
+      renderAll();
+    } else {
+      attemptMerge(idx, hoverIdx);
+    }
+  } else if(!dragging){
+    const item = state.board[idx];
+    if(item) toast(`${tierName(item.track, item.classKey, item.tier)} (Tier ${item.tier})`, 1800);
+  }
+  dragState = null;
 }
 
 function attemptMerge(i1, i2){
@@ -113,7 +193,6 @@ function attemptMerge(i1, i2){
     toast(msg);
   }
 
-  state.selected = null;
   renderAll();
 }
 

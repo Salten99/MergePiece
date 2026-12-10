@@ -333,13 +333,10 @@ function fightIslandBoss(island){
   let allyCandidateId = null;
 
   if(won){
-    state.worldMap.bossDefeated[island.id] = true;
-    const bounty = islandBountyReward(sectionIndex, island);
-    const gold = Math.round(bounty/50);
-    const renownGain = Math.round(bounty/100);
-    state.bounty += bounty;
-    state.gold += gold;
-    state.renown += renownGain;
+    // Same payout as a no-boss island (see grantIslandReward() in
+    // worldmap-data.js), plus a bigger loot find for a Section Boss.
+    reward = grantIslandReward(island, `${island.name}'s guardian`, island.boss ? 300 : 0);
+    const { bounty, gold, renown: renownGain, wardrobeFind } = reward;
     // Each fighter's own feat: a share of the island's Bounty proportional
     // to how much of the crew's own damage across the whole fight was
     // theirs (the untargeted Combat Power bonus isn't anyone's personal
@@ -354,18 +351,6 @@ function fightIslandBoss(island){
         state.crewBounty[key] = (state.crewBounty[key]||0) + share;
       });
     }
-    let lootItem = null;
-    if(island.items && island.items.length){
-      const name = island.items[Math.floor(Math.random()*island.items.length)];
-      const value = 40 + island.layer*15 + sectionIndex*40 + (island.boss?300:0);
-      lootItem = { id:++itemId, name, source:`${island.name}'s guardian`, value };
-      state.inventory.push(lootItem);
-    }
-    // See rollLootWardrobeUnlock() in worldmap-data.js — a chance this
-    // haul also turns up something wearable, unlocked account-wide same as
-    // buying it from the Shop would.
-    const wardrobeFind = rollLootWardrobeUnlock();
-    reward = { bounty, gold, renown:renownGain, lootItem, wardrobeFind };
 
     // The story ally fought at your side (see partyRosterForFight() above)
     // — now that it's won, offer to recruit them for real. Reuses

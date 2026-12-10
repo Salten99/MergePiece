@@ -110,7 +110,7 @@ function renderTabs(){
       lock.className='tab-lock'; lock.textContent='🔒';
       b.appendChild(lock);
     } else {
-      b.onclick = ()=>{ state.activeTab = d.key; state.selected=null; renderAll(); };
+      b.onclick = ()=>{ state.activeTab = d.key; renderAll(); };
     }
     tabs.appendChild(b);
   });
