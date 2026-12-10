@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Base model + customizer lab</title>
+<style>
+:root{--bg:#1d1418;--panel:#2a1e23;--ink:#f3e6d6;--mute:#b9a698;--acc:#f0b43c;--line:#4a3640}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(300px,1fr) 380px;gap:16px;padding:16px;max-width:1200px;margin:auto}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+h1{font-size:18px;margin:0 0 4px}p.sub{color:var(--mute);margin:0 0 12px}
+.stage{background:#5ec8e1;border-radius:10px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:28px;padding:16px;min-height:420px}
+.stage figure{margin:0;text-align:center}.stage figcaption{color:#123;font-size:12px;margin-top:4px}
+canvas{image-rendering:pixelated;display:block}
+.panel{background:var(--panel);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:12px}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:8px 10px}legend{color:var(--mute);font-size:12px;padding:0 4px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button,select{background:#3a2a31;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.sw{width:30px;height:30px;padding:0;border-radius:50%}
+select{width:100%}label.inline{display:flex;gap:6px;align-items:center;color:var(--mute)}
+.arrows{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center}
+</style></head><body>
+<main>
+<section>
+  <h1>Base model + customizer lab</h1>
+  <p class="sub"><a href="editor.html" style="color:var(--acc)">Open the sprite editor</a> to paint touch-ups. GandalfHardcore base, palette-swapped live. Left: customizer size (×2 on the 360×640 grid). Right: in-game size (×1). One grid pixel = 3 screen pixels.</p>
+  <div class="stage"><figure><canvas id="big"></canvas><figcaption>Customizer</figcaption></figure>
+    <figure><canvas id="small"></canvas><figcaption>In game</figcaption></figure></div>
+</section>
+<section class="panel" aria-label="Options">
+  <fieldset><legend>Body</legend><div class="row" id="sex"></div></fieldset>
+  <fieldset><legend>Body type</legend><div class="row" id="btype"></div></fieldset>
+  <fieldset><legend>Skin tone</legend><div class="row" id="skin"></div></fieldset>
+  <fieldset><legend>Hair</legend><div class="arrows"><button id="hp" aria-label="Previous hair">◀</button><select id="hair"></select><button id="hn" aria-label="Next hair">▶</button></div></fieldset>
+  <fieldset><legend>Hair colour</legend><div class="row" id="hcol"></div></fieldset>
+  <fieldset><legend>Hat</legend><select id="hat"></select></fieldset>
+  <fieldset><legend>Top</legend><select id="top"></select></fieldset>
+  <fieldset><legend>Bottom</legend><select id="bottom"></select></fieldset>
+  <fieldset><legend>Feet</legend><select id="feet"></select></fieldset>
+  <fieldset><legend>Animation</legend><div class="row"><select id="anim" style="flex:1"></select>
+    <label class="inline"><input type="checkbox" id="play" checked> play</label></div></fieldset>
+  <button id="rand">Randomise</button>
+</section>
+</main>
+<script>
+const EXTRA_HAIR={white:['#3a3a48','#7b7d8f','#b8bccb','#e8ebf2'],blue:['#0d1530','#1f3a7a','#2f5fb5','#4f8ae0'],
+  green:['#0f2012','#1f4d25','#2f7a35','#58a84a'],pink:['#3a0f26','#8a2a5a','#c4467f','#f07aa8'],orange:['#3a1408','#8a3410','#c4561a','#f08a2a']};
+const ANIMS=['Idle','Walk','Run','Jump','Fall','Use / attack','Death'];
+const FEET=/boot|shoe|sock|sandal/i, BOTTOM=/pant|skirt|trunk|hose|underwear|panties|short|legging/i;
+const $=id=>document.getElementById(id), cache={};
+let M, st={sex:'male',btype:0,skin:0,hair:0,hcol:'black',hat:'',top:'',bottom:'',feet:'',anim:0,frame:0};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const img=f=>cache[f]||(cache[f]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=f}));
+function swapMap(from,to){const m=new Map();from.forEach((c,i)=>m.set(rgb(c).join(),rgb(to[i])));return m}
+// body types: a map sheet gives, per output pixel, the source pixel in the same 80x64 frame (R = x, G = y, A = filled)
+async function warp(i,mapFile){const c=new OffscreenCanvas(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);if(!mapFile)return c;
+  const s=x.getImageData(0,0,c.width,c.height).data,m=await pixels(mapFile),o=new ImageData(c.width,c.height),d=o.data,W=c.width,[fw,fh]=M.frame;
+  for(let y=0;y<c.height;y++)for(let X=0;X<W;X++){const k=(y*W+X)*4;if(!m[k+3])continue;
+    const j=(((y-y%fh)+m[k+1])*W+(X-X%fw)+m[k])*4;d[k]=s[j];d[k+1]=s[j+1];d[k+2]=s[j+2];d[k+3]=s[j+3]}
+  x.putImageData(o,0,0);return c}
+function pixels(f){return cached('px'+f,async()=>{const i=await img(f),c=new OffscreenCanvas(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);return x.getImageData(0,0,c.width,c.height).data})}
+async function layer(f,map,bt){const i=await img(f),c=await warp(i,bt&&bt.maps&&bt.maps[st.sex]),x=c.getContext('2d');
+  if(bt&&bt.touchup){const t=await pixels(bt.touchup),d=x.getImageData(0,0,c.width,c.height),p=d.data;  // touch-ups: paint over;
+    for(let k=0;k<p.length;k+=4){if(!t[k+3])continue;if(t[k]==255&&!t[k+1]&&t[k+2]==255){p[k+3]=0;continue}  // magenta erases
+      p[k]=t[k];p[k+1]=t[k+1];p[k+2]=t[k+2];p[k+3]=t[k+3]}x.putImageData(d,0,0)}
+  if(map){const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let k=0;k<p.length;k+=4){if(!p[k+3])continue;const t=map.get(p[k]+','+p[k+1]+','+p[k+2]);if(t){p[k]=t[0];p[k+1]=t[1];p[k+2]=t[2]}}x.putImageData(d,0,0)}
+  return c}
+const layerCache={};
+function cached(key,fn){return layerCache[key]||(layerCache[key]=fn())}
+function hairRamps(){return {...M.hair_colours,...EXTRA_HAIR}}
+async function render(){
+  const s=st.sex, hs=M.hair[st.hair], ramps=hairRamps(), T=M.body_types[st.btype], bt=T.maps?{maps:T.maps}:null, b=T.id;
+  const parts=[cached(`b${s}${st.skin}${b}`,()=>layer(M.body[s],swapMap(M.skin[0],M.skin[st.skin]),{maps:T.maps,touchup:T.touchups&&T.touchups[s]}))];
+  for(const k of ['bottom','top','feet']) if(st[k]) parts.push(cached(st[k]+b,()=>layer(st[k],null,bt)));
+  if(hs) parts.push(cached(`h${hs.files[s]}${st.hcol}${b}`,()=>layer(hs.files[s],hs.swap?swapMap(M.hair_colours.black,ramps[st.hcol]):null,bt)));
+  if(st.hat) parts.push(cached(st.hat+b,()=>layer(st.hat,null,bt)));
+  const ls=await Promise.all(parts), [fw,fh]=M.frame, sx=st.frame*fw, sy=st.anim*fh;
+  for(const [id,k] of [['big',6],['small',3]]){const c=$(id);c.width=fw*k;c.height=fh*k;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+    ls.forEach(l=>x.drawImage(l,sx,sy,fw,fh,0,0,fw*k,fh*k))}
+}
+function frames(){ // count non-empty frames in the current animation row of the body sheet
+  return cached(`f${st.sex}${st.anim}`,async()=>{const b=await layer(M.body[st.sex]),x=b.getContext('2d');let n=0;
+    for(let i=0;i<10;i++){const d=x.getImageData(i*80,st.anim*64,80,64).data;if(d.some((v,j)=>j%4==3&&v))n=i+1}return n})}
+function btns(el,items,key,label,style){el.innerHTML='';items.forEach(v=>{const b=document.createElement('button');
+  b.textContent=label?label(v):'';if(style)style(b,v);b.setAttribute('aria-pressed',st[key]===v);b.onclick=()=>{st[key]=v;build()};el.append(b)})}
+function opts(el,items,key,none){el.innerHTML=(none?'<option value="">None</option>':'')+items.map((it,i)=>`<option value="${none?it.file:i}">${it.name||it.id.replace(/_/g,' ')}</option>`).join('');
+  el.value=String(st[key]);el.onchange=()=>{st[key]=none?el.value:+el.value;build()}}
+function build(){
+  const s=st.sex; 
+  btns($('sex'),['male','female'],'sex',v=>v[0].toUpperCase()+v.slice(1));
+  btns($('btype'),M.body_types.map((_,i)=>i),'btype',i=>M.body_types[i].name);
+  btns($('skin'),[0,1,2,3,4],'skin',null,(b,v)=>{b.className='sw';b.style.background=M.skin[v][1];b.setAttribute('aria-label','Skin tone '+(v+1))});
+  btns($('hcol'),Object.keys(hairRamps()),'hcol',null,(b,v)=>{b.className='sw';b.style.background=hairRamps()[v][2];b.title=v;b.setAttribute('aria-label',v+' hair')});
+  opts($('hair'),M.hair,'hair');
+  opts($('hat'),M.hats[s],'hat',true);
+  const cl=M.clothing[s];
+  opts($('top'),cl.filter(c=>!FEET.test(c.id)&&!BOTTOM.test(c.id)),'top',true);
+  opts($('bottom'),cl.filter(c=>BOTTOM.test(c.id)),'bottom',true);
+  opts($('feet'),cl.filter(c=>FEET.test(c.id)),'feet',true);
+  render();
+}
+fetch('manifest.json').then(r=>r.json()).then(m=>{M=m;
+  $('anim').innerHTML=ANIMS.map((a,i)=>`<option value="${i}">${a}</option>`).join('');
+  $('anim').onchange=e=>{st.anim=+e.target.value;st.frame=0;render()};
+  $('hp').onclick=()=>{st.hair=(st.hair+M.hair.length-1)%M.hair.length;build()};
+  $('hn').onclick=()=>{st.hair=(st.hair+1)%M.hair.length;build()};
+  $('rand').onclick=()=>{const r=a=>a[Math.floor(Math.random()*a.length)];st.skin=r([0,1,2,3,4]);st.hair=Math.floor(Math.random()*M.hair.length);
+    st.hcol=r(Object.keys(hairRamps()));st.hat=Math.random()<.5?'':r(M.hats[st.sex]).file;build()};
+  setInterval(async()=>{if(!$('play').checked)return;const n=await frames();st.frame=(st.frame+1)%Math.max(1,n);render()},140);
+  build()});
+</script></body></html>

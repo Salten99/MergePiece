@@ -1,0 +1,143 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/merge_board.gd" id="1_script"]
+
+[node name="MergeBoard" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 1080.0
+offset_bottom = 1920.0
+script = ExtResource("1_script")
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+horizontal_scroll_mode = 0
+
+[node name="Margin" type="MarginContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 24
+
+[node name="Content" type="VBoxContainer" parent="Scroll/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HeaderLabel" type="Label" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.921569, 0.796078, 0.494118, 1)
+theme_override_font_sizes/font_size = 36
+text = "⚓ Merge Deck"
+
+[node name="DescLabel" type="Label" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 3
+text = "Everything merges here — Crew, Treasure, Ship parts, and Supplies all share one board. Space is the only limit, so merge often to keep room open."
+
+[node name="SpawnRow" type="HBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SpawnCrewButton" type="Button" parent="Scroll/Margin/Content/SpawnRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Recruit Crew"
+
+[node name="SpawnTreasureButton" type="Button" parent="Scroll/Margin/Content/SpawnRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Scavenge Treasure"
+
+[node name="SpawnShipButton" type="Button" parent="Scroll/Margin/Content/SpawnRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Refit Ship"
+
+[node name="SpawnSuppliesButton" type="Button" parent="Scroll/Margin/Content/SpawnRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Stockpile Supplies"
+
+[node name="PowerRow" type="HBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="AutoMergeButton" type="Button" parent="Scroll/Margin/Content/PowerRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "⚡ Use Auto-Merge (0)"
+
+[node name="DoubleMergeLabel" type="Label" parent="Scroll/Margin/Content/PowerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+theme_override_font_sizes/font_size = 18
+text = "✨ Double Merge ×0"
+
+[node name="GridCenter" type="CenterContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+
+[node name="BoardGrid" type="GridContainer" parent="Scroll/Margin/Content/GridCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 12
+
+[node name="HintColumn" type="VBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LegendaryShipLabel" type="Label" parent="Scroll/Margin/Content/HintColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+theme_override_font_sizes/font_size = 16
+text = "Legendary Ship parts ready to install: 0"
+
+[node name="LedgerLabel" type="Label" parent="Scroll/Margin/Content/HintColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+theme_override_font_sizes/font_size = 16
+text = "Ledger Pages recovered: 0"
+
+[node name="CombatPowerLabel" type="Label" parent="Scroll/Margin/Content/HintColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+theme_override_font_sizes/font_size = 16
+text = "⚔ Combat Power: 0"
+
+[node name="BountyLabel" type="Label" parent="Scroll/Margin/Content/HintColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+theme_override_font_sizes/font_size = 16
+text = "💰 Bounty: 0"

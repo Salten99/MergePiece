@@ -1,0 +1,166 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/crew_screen.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/components/AvatarRig.tscn" id="2_avatarrig"]
+[ext_resource type="PackedScene" path="res://scenes/components/WardrobePopup.tscn" id="3_wardrobe"]
+
+[node name="CrewScreen" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.79608, 0.70588, 0.51373, 1)
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="Margin" type="MarginContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 32
+
+[node name="Content" type="VBoxContainer" parent="Scroll/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="TitleLabel" type="Label" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "🧭 Crew Roster"
+
+[node name="SubtitleLabel" type="Label" parent="Scroll/Margin/Content"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Step through the door and take a look at your crew — recruited roles stand at their spot in the room, closer roles up front, the rest further back. Captain is you — merge Captain tiles on the Merge Deck to raise your own rank. Everyone else has to be met on the World Map first: only after you recruit them there do their tiles start turning up on the Merge Deck, where merging raises their rank. Once recruited, name any of them captain of a ship on the Fleet tab."
+
+[node name="CrewNameSection" type="VBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CrewNameTitle" type="Label" parent="Scroll/Margin/Content/CrewNameSection"]
+layout_mode = 2
+text = "Crew Name"
+
+[node name="CrewNameInput" type="LineEdit" parent="Scroll/Margin/Content/CrewNameSection"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+placeholder_text = "Name your crew"
+max_length = 30
+
+[node name="CaptainCard" type="PanelContainer" parent="Scroll/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CaptainMargin" type="MarginContainer" parent="Scroll/Margin/Content/CaptainCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="CaptainRow" type="HBoxContainer" parent="Scroll/Margin/Content/CaptainCard/CaptainMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="CaptainPreviewCenter" type="CenterContainer" parent="Scroll/Margin/Content/CaptainCard/CaptainMargin/CaptainRow"]
+layout_mode = 2
+
+[node name="CaptainAvatarRig" parent="Scroll/Margin/Content/CaptainCard/CaptainMargin/CaptainRow/CaptainPreviewCenter" instance=ExtResource("2_avatarrig")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CaptainInfo" type="VBoxContainer" parent="Scroll/Margin/Content/CaptainCard/CaptainMargin/CaptainRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="CaptainNameLabel" type="Label" parent="Scroll/Margin/Content/CaptainCard/CaptainMargin/CaptainRow/CaptainInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Captain (You)"
+
+[node name="CaptainRankLabel" type="Label" parent="Scroll/Margin/Content/CaptainCard/CaptainMargin/CaptainRow/CaptainInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+text = "Awaiting first merge"
+
+[node name="CaptainBountyLabel" type="Label" parent="Scroll/Margin/Content/CaptainCard/CaptainMargin/CaptainRow/CaptainInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+
+[node name="CaptainCustomizeButton" type="Button" parent="Scroll/Margin/Content/CaptainCard/CaptainMargin/CaptainRow/CaptainInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+text = "🎨 Customize"
+
+[node name="RecruitCandidatesSection" type="VBoxContainer" parent="Scroll/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="UnclaimedFruitsSection" type="VBoxContainer" parent="Scroll/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RoomSection" type="VBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RoomSectionTitle" type="Label" parent="Scroll/Margin/Content/RoomSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Crew Quarters"
+
+[node name="RoomArea" type="Control" parent="Scroll/Margin/Content/RoomSection"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(1000, 600)
+clip_contents = true
+
+[node name="RoomNoteLabel" type="Label" parent="Scroll/Margin/Content/RoomSection"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="CrewGridTitle" type="Label" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Every Crew Role"
+
+[node name="CrewGrid" type="GridContainer" parent="Scroll/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 2
+
+[node name="WardrobePopup" parent="." instance=ExtResource("3_wardrobe")]
+unique_name_in_owner = true
+layout_mode = 1

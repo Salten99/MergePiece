@@ -1,0 +1,118 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/wardrobe_popup.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/components/AvatarRig.tscn" id="2_avatarrig"]
+
+[node name="WardrobePopup" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+visible = false
+script = ExtResource("1_script")
+
+[node name="DimArea" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.07, 0.07, 0.06, 0.62)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchor_left = 0.05
+anchor_top = 0.07
+anchor_right = 0.95
+anchor_bottom = 0.93
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="Content" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitleRow" type="HBoxContainer" parent="Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="Panel/Margin/Content/TitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "🎨 Customize"
+theme_override_font_sizes/font_size = 32
+
+[node name="CloseButton" type="Button" parent="Panel/Margin/Content/TitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 64)
+text = "✕"
+
+[node name="SubtitleLabel" type="Label" parent="Panel/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+text = "Anything worn by a crew member, bought from the Shop, or found in a haul is shared — everyone can wear it, no limit."
+
+[node name="PreviewCenter" type="CenterContainer" parent="Panel/Margin/Content"]
+layout_mode = 2
+
+[node name="PreviewRig" parent="Panel/Margin/Content/PreviewCenter" instance=ExtResource("2_avatarrig")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CategoryRow" type="HBoxContainer" parent="Panel/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HairButton" type="Button" parent="Panel/Margin/Content/CategoryRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 78)
+text = "💇 Hair"
+
+[node name="HatButton" type="Button" parent="Panel/Margin/Content/CategoryRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 78)
+text = "👒 Hat"
+
+[node name="OutfitButton" type="Button" parent="Panel/Margin/Content/CategoryRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 78)
+text = "👕 Outfit"
+
+[node name="WeaponButton" type="Button" parent="Panel/Margin/Content/CategoryRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 78)
+text = "🗡️ Weapon"
+
+[node name="OptionsScroll" type="ScrollContainer" parent="Panel/Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="OptionsGrid" type="GridContainer" parent="Panel/Margin/Content/OptionsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10

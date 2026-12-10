@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprite touch-up editor</title>
+<style>
+:root{--bg:#1d1418;--panel:#2a1e23;--ink:#f3e6d6;--mute:#b9a698;--acc:#f0b43c;--line:#4a3640;--warn:#e8705a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+h1{font-size:16px;margin:0 8px 0 0}
+main{display:grid;grid-template-columns:220px minmax(0,800px) 290px;gap:12px;padding:12px}
+@media(max-width:1100px){main{grid-template-columns:200px minmax(0,1fr)}aside.right{grid-column:1/-1}}
+.panel{background:var(--panel);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:10px;align-self:start}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px}
+legend{color:var(--mute);font-size:11px;padding:0 4px}
+button,select{background:#3a2a31;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font:inherit;cursor:pointer}
+button:hover{border-color:#6a5260}button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+.group{display:flex;gap:4px;flex-wrap:wrap}
+kbd{font:11px ui-monospace,monospace;color:var(--mute);margin-left:4px}
+.sw{width:26px;height:26px;padding:0;border-radius:5px}
+.sw.cut{background:repeating-conic-gradient(#ff00ff 0 25%,#fff 0 50%) 0 0/8px 8px}
+#cur{width:40px;height:40px;border-radius:6px;border:1px solid var(--line)}
+label{display:flex;gap:6px;align-items:center;color:var(--mute)}
+.stagewrap{background:var(--panel);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#strip{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}
+#strip canvas{background:#5ec8e1;border:2px solid transparent;border-radius:4px;cursor:pointer;image-rendering:pixelated;width:80px;height:64px}
+#strip canvas.on{border-color:var(--acc)}
+#strip .wrap{position:relative}#strip .dot{position:absolute;right:4px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.canvasbox{min-width:0}
+#ed{display:block;width:100%;max-width:800px;height:auto;image-rendering:pixelated;cursor:crosshair;touch-action:none}
+#status{color:var(--mute)}#status.dirty{color:var(--warn)}
+#hover{font:12px ui-monospace,monospace;color:var(--mute)}
+.prev{background:#5ec8e1;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;gap:16px;padding:8px}
+.prev canvas{image-rendering:pixelated}
+p.help{color:var(--mute);margin:0;font-size:12px}
+</style></head><body>
+<header>
+  <h1>Sprite touch-up editor</h1>
+  <div class="group" id="sex"></div>
+  <div class="group" id="types"></div>
+  <button id="save" title="Ctrl+S">Save</button><span id="status">Loading…</span>
+</header>
+<main>
+<aside class="panel" aria-label="Tools">
+  <fieldset><legend>Tool</legend>
+    <button data-tool="pencil">Pencil<kbd>B</kbd></button><button data-tool="erase" title="Removes your touch-up pixel and shows the body again">Undo pixel<kbd>E</kbd></button>
+    <button data-tool="cut" title="Makes the body pixel transparent (painted as magenta)">Erase body<kbd>X</kbd></button><button data-tool="pick">Pick<kbd>I</kbd></button>
+  </fieldset>
+  <fieldset><legend>Colour (right-click a pixel to pick)</legend>
+    <div style="display:flex;gap:8px;align-items:center;width:100%"><input type="color" id="cur" aria-label="Current colour"><span id="curhex" style="font-family:monospace"></span></div>
+    <div class="group" id="ramp"></div>
+  </fieldset>
+  <fieldset><legend>Colours in this frame</legend><div class="group" id="used"></div></fieldset>
+  <fieldset><legend>View</legend>
+    <label><input type="checkbox" id="grid" checked> Grid<kbd>G</kbd></label>
+    <label><input type="checkbox" id="onion"> Previous frame (onion skin)<kbd>O</kbd></label>
+    <label><input type="checkbox" id="marks" checked> Mark edited pixels</label>
+    <p class="help">Hold <b>Space</b> to see the frame without your edits.</p>
+  </fieldset>
+  <fieldset><legend>Frame</legend>
+    <button id="copy">Copy</button><button id="paste" disabled>Paste</button><button id="clear">Clear edits</button>
+    <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button>
+  </fieldset>
+</aside>
+<section class="stagewrap">
+  <div class="bar"><select id="row" aria-label="Animation"></select>
+    <button id="fp" aria-label="Previous frame">◀</button><button id="fn" aria-label="Next frame">▶</button>
+    <span id="hover"></span></div>
+  <div id="strip"></div>
+  <div class="canvasbox"><canvas id="ed" width="800" height="640"></canvas></div>
+</section>
+<aside class="panel right" aria-label="Preview">
+  <div class="prev"><canvas id="p3" width="240" height="192"></canvas><canvas id="p1" width="80" height="64"></canvas></div>
+  <fieldset><legend>Preview</legend>
+    <label><input type="checkbox" id="play" checked> Play row</label>
+    <label><input type="checkbox" id="dressed"> Sample outfit and hair</label>
+    <div class="group" id="skins"></div>
+  </fieldset>
+  <p class="help">You are painting the body's <b>touch-up layer</b>: it sits over the body (after the body-type warp) and under clothes and hair, and is saved to <code id="file"></code>. Paint with the skin ramp so every skin tone still works. The lab and the build use the saved file.</p>
+</aside>
+</main>
+<script>
+const FW=80,FH=64,Z=10,W=800,H=448,CUT=[255,0,255];
+const ANIMS=['Idle','Walk','Run','Jump','Fall','Use / attack','Death'];
+const OUTFIT={male:['clothing/male/pants.png','clothing/male/shirt.png','clothing/male/boots.png'],female:['clothing/female/skirt.png','clothing/female/corset.png','clothing/female/boots.png']};
+const $=id=>document.getElementById(id), ed=$('ed'), ex=ed.getContext('2d');
+let M, st={sex:'male',type:0,row:0,frame:0,tool:'pencil',color:[222,169,159],skin:0,peek:false}, clip=null;
+const sheets={}, imgs={};
+const hex=c=>'#'+c.slice(0,3).map(v=>v.toString(16).padStart(2,'0')).join('');
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function img(src){return imgs[src]||(imgs[src]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(src);i.src=src}))}
+function data(i){const c=new OffscreenCanvas(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);return x.getImageData(0,0,i.width,i.height)}
+function warp(src,map){const o=new ImageData(W,H),s=src.data,m=map.data,d=o.data;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=(y*W+x)*4;if(!m[k+3])continue;const j=(((y-y%FH)+m[k+1])*W+(x-x%FW)+m[k])*4;
+    d[k]=s[j];d[k+1]=s[j+1];d[k+2]=s[j+2];d[k+3]=s[j+3]}return o}
+const T=()=>M.body_types[st.type], key=()=>st.sex+'/'+T().id;
+async function sheet(){const k=key();if(sheets[k])return sheets[k];
+  const t=T(),file=t.touchups[st.sex];let body=data(await img(M.body[st.sex]));
+  const map=t.maps?data(await img(t.maps[st.sex])):null; if(map)body=warp(body,map);
+  const tu=data(await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(file);i.src=file+'?t='+Date.now()}));
+  const counts=[...Array(7)].map((_,r)=>{let n=0;for(let c=0;c<10;c++){for(let y=0;y<FH&&n<=c;y++)for(let x=0;x<FW;x++)if(body.data[((r*FH+y)*W+c*FW+x)*4+3]){n=c+1;break}}return Math.max(n,1)});
+  return sheets[k]={body,tu,map,file,counts,dirty:false,undo:[],redo:[],outfit:null}}
+const isCut=(d,k)=>d[k+3]&&d[k]==255&&d[k+1]==0&&d[k+2]==255;
+function frame(S,r,c,{edits=true}={}){const o=new ImageData(FW,FH),d=o.data,b=S.body.data,t=S.tu.data;
+  for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){const k=((r*FH+y)*W+c*FW+x)*4,j=(y*FW+x)*4,src=edits&&t[k+3]?(isCut(t,k)?null:t):b;
+    if(src){d[j]=src[k];d[j+1]=src[k+1];d[j+2]=src[k+2];d[j+3]=src[k+3]}}return o}
+function toCanvas(id){const c=new OffscreenCanvas(id.width,id.height);c.getContext('2d').putImageData(id,0,0);return c}
+
+let S;  // current sheet
+function draw(){if(!S)return;const r=st.row,c=st.frame;
+  ex.imageSmoothingEnabled=false;
+  for(let y=0;y<FH;y+=4)for(let x=0;x<FW;x+=4){ex.fillStyle=((x+y)/4)%2?'#56bcd6':'#5ec8e1';ex.fillRect(x*Z,y*Z,4*Z,4*Z)}
+  if($('onion').checked&&c>0){ex.globalAlpha=.28;ex.drawImage(toCanvas(frame(S,r,c-1)),0,0,W,FH*Z);ex.globalAlpha=1}
+  ex.drawImage(toCanvas(frame(S,r,c,{edits:!st.peek})),0,0,W,FH*Z);
+  if($('marks').checked&&!st.peek){const t=S.tu.data;
+    for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){const k=((r*FH+y)*W+c*FW+x)*4;if(!t[k+3])continue;
+      if(isCut(t,k)){ex.strokeStyle='#ff00ff';ex.lineWidth=2;ex.beginPath();ex.moveTo(x*Z+2,y*Z+2);ex.lineTo(x*Z+Z-2,y*Z+Z-2);ex.moveTo(x*Z+Z-2,y*Z+2);ex.lineTo(x*Z+2,y*Z+Z-2);ex.stroke()}
+      else{ex.fillStyle='#f0b43c';ex.fillRect(x*Z+Z-3,y*Z+1,2,2)}}}
+  if($('grid').checked){ex.strokeStyle='rgba(0,0,0,.12)';ex.lineWidth=1;ex.beginPath();
+    for(let x=0;x<=FW;x++){ex.moveTo(x*Z+.5,0);ex.lineTo(x*Z+.5,FH*Z)}for(let y=0;y<=FH;y++){ex.moveTo(0,y*Z+.5);ex.lineTo(W,y*Z+.5)}ex.stroke()}
+  if(hover){ex.strokeStyle='#fff';ex.lineWidth=2;ex.strokeRect(hover[0]*Z+1,hover[1]*Z+1,Z-2,Z-2)}
+}
+function strip(){const el=$('strip');el.innerHTML='';const t=S.tu.data;
+  for(let c=0;c<S.counts[st.row];c++){const w=document.createElement('div');w.className='wrap';const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;
+    cv.getContext('2d').putImageData(frame(S,st.row,c),0,0);cv.className=c==st.frame?'on':'';cv.title='Frame '+(c+1);cv.onclick=()=>{st.frame=c;refresh()};
+    let edited=false;for(let y=0;y<FH&&!edited;y++)for(let x=0;x<FW;x++)if(t[((st.row*FH+y)*W+c*FW+x)*4+3]){edited=true;break}
+    w.append(cv);if(edited){const d=document.createElement('span');d.className='dot';d.title='Has edits';w.append(d)}el.append(w)}}
+function used(){const f=frame(S,st.row,st.frame).data,seen=new Map();
+  for(let i=0;i<f.length;i+=4)if(f[i+3]){const h=hex([f[i],f[i+1],f[i+2]]);seen.set(h,(seen.get(h)||0)+1)}
+  const el=$('used');el.innerHTML='';[...seen].sort((a,b)=>b[1]-a[1]).slice(0,24).forEach(([h])=>el.append(swatch(rgb(h),h)))}
+function swatch(c,title,cls){const b=document.createElement('button');b.className='sw'+(cls?' '+cls:'');if(!cls)b.style.background=hex(c);b.title=title;b.setAttribute('aria-label',title);
+  b.onclick=()=>{if(cls==='cut')setTool('cut');else{setColor(c);if(st.tool!='pencil')setTool('pencil')}};return b}
+function setColor(c){st.color=c;$('cur').value=hex(c);$('curhex').textContent=hex(c)}
+function setTool(t){st.tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool==t));ed.style.cursor=t=='pick'?'copy':'crosshair'}
+function status(){const dirty=Object.values(sheets).filter(s=>s.dirty);$('status').textContent=dirty.length?`Unsaved: ${dirty.map(s=>s.file.replace('types/','')).join(', ')}`:'All saved';
+  $('status').className=dirty.length?'dirty':'';$('save').disabled=!dirty.length;$('undo').disabled=!S||!S.undo.length;$('redo').disabled=!S||!S.redo.length}
+function refresh(){draw();strip();used();status()}
+
+// editing: a stroke records every pixel's old value, so undo restores exactly
+let stroke=null,last=null,hover=null;
+function setPx(x,y,v){if(x<0||y<0||x>=FW||y>=FH)return;const k=((st.row*FH+y)*W+st.frame*FW+x)*4,t=S.tu.data;
+  if(!stroke.has(k))stroke.set(k,[t[k],t[k+1],t[k+2],t[k+3]]);t[k]=v[0];t[k+1]=v[1];t[k+2]=v[2];t[k+3]=v[3]}
+function apply(x,y){if(st.tool=='pick')return pick(x,y);
+  setPx(x,y,st.tool=='pencil'?[...st.color,255]:st.tool=='cut'?[...CUT,255]:[0,0,0,0])}
+function pick(x,y){const f=frame(S,st.row,st.frame).data,j=(y*FW+x)*4;if(f[j+3]){setColor([f[j],f[j+1],f[j+2]]);setTool('pencil')}}
+function line(a,b,fn){let[x0,y0]=a;const[x1,y1]=b,dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
+  for(;;){fn(x0,y0);if(x0==x1&&y0==y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function cell(e){const r=ed.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/r.width*FW),Math.floor((e.clientY-r.top)/r.height*FH)]}
+function commit(label){if(stroke&&stroke.size){S.undo.push({row:st.row,frame:st.frame,px:stroke});S.redo=[];S.dirty=true}stroke=null;refresh()}
+ed.addEventListener('contextmenu',e=>e.preventDefault());
+ed.addEventListener('pointerdown',e=>{if(!S)return;const p=cell(e);ed.setPointerCapture(e.pointerId);
+  if(e.button==2){pick(...p);draw();return}stroke=new Map();last=p;apply(...p);draw()});
+ed.addEventListener('pointermove',e=>{if(!S)return;const p=cell(e);hover=p;
+  const k=((st.row*FH+p[1])*W+st.frame*FW+p[0])*4;$('hover').textContent=p[0]>=0&&p[0]<FW&&p[1]>=0&&p[1]<FH?`x ${p[0]}  y ${p[1]}${S.tu.data[k+3]?'  (edited)':''}`:'';
+  if(stroke&&st.tool!='pick'){line(last,p,apply);last=p}draw()});
+ed.addEventListener('pointerup',()=>{if(stroke)commit()});
+ed.addEventListener('pointerleave',()=>{hover=null;$('hover').textContent='';draw()});
+function swapStep(from,to){const e=from.pop();if(!e)return;const t=S.tu.data,back=new Map();
+  for(const[k,v]of e.px){back.set(k,[t[k],t[k+1],t[k+2],t[k+3]]);t[k]=v[0];t[k+1]=v[1];t[k+2]=v[2];t[k+3]=v[3]}
+  to.push({...e,px:back});st.row=e.row;st.frame=e.frame;S.dirty=true;$('row').value=st.row;refresh()}
+const undo=()=>S&&swapStep(S.undo,S.redo), redo=()=>S&&swapStep(S.redo,S.undo);
+function region(fn){stroke=new Map();for(let y=0;y<FH;y++)for(let x=0;x<FW;x++)fn(x,y);commit()}
+$('copy').onclick=()=>{clip=[];const t=S.tu.data;for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){const k=((st.row*FH+y)*W+st.frame*FW+x)*4;clip.push([t[k],t[k+1],t[k+2],t[k+3]])}$('paste').disabled=false};
+$('paste').onclick=()=>clip&&region((x,y)=>setPx(x,y,clip[y*FW+x]));
+$('clear').onclick=()=>region((x,y)=>setPx(x,y,[0,0,0,0]));
+$('undo').onclick=undo;$('redo').onclick=redo;
+
+async function save(){for(const s of Object.values(sheets).filter(s=>s.dirty)){
+    const c=new OffscreenCanvas(W,H);c.getContext('2d').putImageData(s.tu,0,0);
+    const r=await fetch(s.file,{method:'PUT',headers:{'Content-Type':'image/png'},body:await c.convertToBlob({type:'image/png'})});
+    if(!r.ok){$('status').textContent=`Could not save ${s.file}: ${r.status} ${r.statusText}. Run tools/sprites/lab_server.py, which can save.`;$('status').className='dirty';return}
+    s.dirty=false}status();$('status').textContent='Saved'}
+$('save').onclick=save;
+addEventListener('beforeunload',e=>{if(Object.values(sheets).some(s=>s.dirty)){e.preventDefault();e.returnValue=''}});
+
+// preview: the current row playing, skin-swapped, optionally dressed
+let pf=0;
+async function outfit(){if(S.outfit)return S.outfit;const ls=[...OUTFIT[st.sex],M.hair[0].files[st.sex]];
+  const out=[];for(const f of ls){let d=data(await img(f));if(S.map)d=warp(d,S.map);out.push(toCanvas(d))}return S.outfit=out}
+async function preview(){if(!S)return;const n=S.counts[st.row];const c=$('play').checked?pf%n:st.frame;
+  let f=frame(S,st.row,c);if(st.skin){const from=M.skin[0].map(rgb),to=M.skin[st.skin].map(rgb),d=f.data;
+    for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const m=from.findIndex(v=>v[0]==d[i]&&v[1]==d[i+1]&&v[2]==d[i+2]);if(m>=0){d[i]=to[m][0];d[i+1]=to[m][1];d[i+2]=to[m][2]}}}
+  const layers=[toCanvas(f)];if($('dressed').checked)for(const o of await outfit())layers.push([o,c]);
+  for(const [id,k] of [['p3',3],['p1',1]]){const x=$(id).getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,FW*k,FH*k);
+    for(const l of layers)Array.isArray(l)?x.drawImage(l[0],l[1]*FW,st.row*FH,FW,FH,0,0,FW*k,FH*k):x.drawImage(l,0,0,FW*k,FH*k)}}
+setInterval(()=>{pf++;preview()},140);
+
+async function load(){$('status').textContent='Loading…';S=await sheet();st.frame=Math.min(st.frame,S.counts[st.row]-1);$('file').textContent=S.file;
+  btns();refresh()}
+function btns(){const mk=(el,items,cur,label,set)=>{el.innerHTML='';items.forEach((v,i)=>{const b=document.createElement('button');b.textContent=label(v,i);
+    b.setAttribute('aria-pressed',cur(v,i));b.onclick=()=>{set(v,i);load()};el.append(b)})};
+  mk($('sex'),['male','female'],v=>v==st.sex,v=>v[0].toUpperCase()+v.slice(1),v=>st.sex=v);
+  mk($('types'),M.body_types,(v,i)=>i==st.type,(v)=>v.name+(sheets[st.sex+'/'+v.id]?.dirty?' •':''),(v,i)=>st.type=i)}
+const frameStep=d=>{st.frame=(st.frame+d+S.counts[st.row])%S.counts[st.row];refresh()};
+$('fp').onclick=()=>frameStep(-1);$('fn').onclick=()=>frameStep(1);
+addEventListener('keydown',e=>{if(e.target.tagName=='SELECT'||e.target.tagName=='INPUT'&&e.target.type!='checkbox')return;const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k=='s'){e.preventDefault();save()}
+  else if((e.ctrlKey||e.metaKey)&&(k=='y'||k=='z'&&e.shiftKey)){e.preventDefault();redo()}
+  else if((e.ctrlKey||e.metaKey)&&k=='z'){e.preventDefault();undo()}
+  else if(e.ctrlKey||e.metaKey||e.altKey)return;
+  else if(k==' '){e.preventDefault();if(!st.peek){st.peek=true;draw()}}
+  else if({b:1,e:1,x:1,i:1}[k])setTool({b:'pencil',e:'erase',x:'cut',i:'pick'}[k]);
+  else if(k=='g'){$('grid').checked=!$('grid').checked;draw()}else if(k=='o'){$('onion').checked=!$('onion').checked;draw()}
+  else if(k=='arrowright'||k==']'){e.preventDefault();frameStep(1)}else if(k=='arrowleft'||k=='['){e.preventDefault();frameStep(-1)}
+  else if(k=='arrowdown'||k=='arrowup'){e.preventDefault();st.row=(st.row+(k=='arrowdown'?1:6))%7;$('row').value=st.row;st.frame=Math.min(st.frame,S.counts[st.row]-1);refresh()}});
+addEventListener('keyup',e=>{if(e.key==' '){st.peek=false;draw()}});
+['grid','onion','marks'].forEach(id=>$(id).onchange=draw);
+$('cur').oninput=e=>{setColor(rgb(e.target.value));setTool('pencil')};
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+
+fetch('manifest.json').then(r=>r.json()).then(m=>{M=m;
+  $('row').innerHTML=ANIMS.map((a,i)=>`<option value="${i}">${a}</option>`).join('');
+  $('row').onchange=e=>{st.row=+e.target.value;st.frame=0;refresh()};
+  const ramp=$('ramp');M.skin[0].forEach((h,i)=>ramp.append(swatch(rgb(h),'Skin shade '+(i+1))));
+  ramp.append(swatch(rgb('#13131c'),'Outline ink'));ramp.append(swatch(CUT,'Erase body (transparent)','cut'));
+  M.skin.forEach((r,i)=>{const b=document.createElement('button');b.className='sw';b.style.background=r[1];b.setAttribute('aria-label','Preview skin tone '+(i+1));
+    b.onclick=()=>{st.skin=i;document.querySelectorAll('#skins button').forEach((x,j)=>x.setAttribute('aria-pressed',j==i))};b.setAttribute('aria-pressed',i==0);$('skins').append(b)});
+  setColor(rgb(M.skin[0][2]));setTool('pencil');load()});
+$('dressed').onchange=()=>{};
+</script></body></html>

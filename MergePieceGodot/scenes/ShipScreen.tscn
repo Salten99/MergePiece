@@ -1,0 +1,241 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/ship_screen.gd" id="1_script"]
+
+[node name="ShipScreen" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.79608, 0.70588, 0.51373, 1)
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="Margin" type="MarginContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 32
+
+[node name="Content" type="VBoxContainer" parent="Scroll/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="TitleLabel" type="Label" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "🔨 Your Ship"
+
+[node name="SubtitleLabel" type="Label" parent="Scroll/Margin/Content"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Build the ship from merged parts, design its flag, or manage the hold."
+
+[node name="ShipNameSection" type="VBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ShipNameTitle" type="Label" parent="Scroll/Margin/Content/ShipNameSection"]
+layout_mode = 2
+text = "Ship Name"
+
+[node name="ShipNameInput" type="LineEdit" parent="Scroll/Margin/Content/ShipNameSection"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+placeholder_text = "Name your ship"
+max_length = 30
+
+[node name="SubtabToggle" type="HBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PartsTabButton" type="Button" parent="Scroll/Margin/Content/SubtabToggle"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 68)
+toggle_mode = true
+text = "Ship Parts"
+
+[node name="FlagTabButton" type="Button" parent="Scroll/Margin/Content/SubtabToggle"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 68)
+toggle_mode = true
+text = "Flag"
+
+[node name="RopeDivider" type="ColorRect" parent="Scroll/Margin/Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 2)
+color = Color(0.78431, 0.58824, 0.23529, 1)
+
+[node name="PartsPage" type="VBoxContainer" parent="Scroll/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="PartsStatusLabel" type="Label" parent="Scroll/Margin/Content/PartsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="ShipSceneCenter" type="CenterContainer" parent="Scroll/Margin/Content/PartsPage"]
+layout_mode = 2
+
+[node name="ShipFrame" type="PanelContainer" parent="Scroll/Margin/Content/PartsPage/ShipSceneCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ShipFrameMargin" type="MarginContainer" parent="Scroll/Margin/Content/PartsPage/ShipSceneCenter/ShipFrame"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="ShipSceneTexture" type="TextureRect" parent="Scroll/Margin/Content/PartsPage/ShipSceneCenter/ShipFrame/ShipFrameMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(1000, 546)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ShipStatusLabel" type="Label" parent="Scroll/Margin/Content/PartsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 18
+
+[node name="TrimSection" type="VBoxContainer" parent="Scroll/Margin/Content/PartsPage"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TrimTitle" type="Label" parent="Scroll/Margin/Content/PartsPage/TrimSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Hull Trim"
+
+[node name="TrimRow" type="HBoxContainer" parent="Scroll/Margin/Content/PartsPage/TrimSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ShipPartsGridTitle" type="Label" parent="Scroll/Margin/Content/PartsPage"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Ship Parts"
+
+[node name="ShipPartsGrid" type="GridContainer" parent="Scroll/Margin/Content/PartsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 2
+
+[node name="LaunchButton" type="Button" parent="Scroll/Margin/Content/PartsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 76)
+visible = false
+text = "Launch Ship into the Fleet"
+
+[node name="FlagPage" type="VBoxContainer" parent="Scroll/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 16
+
+[node name="FlagHintLabel" type="Label" parent="Scroll/Margin/Content/FlagPage"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Paint your own pirate flag, pixel by pixel — tap and drag to draw. It flies from your ship on the dock scene above."
+
+[node name="FlagGridCenter" type="CenterContainer" parent="Scroll/Margin/Content/FlagPage"]
+layout_mode = 2
+
+[node name="FlagGridFrame" type="PanelContainer" parent="Scroll/Margin/Content/FlagPage/FlagGridCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="FlagGridMargin" type="MarginContainer" parent="Scroll/Margin/Content/FlagPage/FlagGridCenter/FlagGridFrame"]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="FlagGrid" type="GridContainer" parent="Scroll/Margin/Content/FlagPage/FlagGridCenter/FlagGridFrame/FlagGridMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 0
+theme_override_constants/v_separation = 0
+columns = 30
+
+[node name="FlagControls" type="VBoxContainer" parent="Scroll/Margin/Content/FlagPage"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="FlagColorsTitle" type="Label" parent="Scroll/Margin/Content/FlagPage/FlagControls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Colors"
+
+[node name="FlagPaletteRow" type="HFlowContainer" parent="Scroll/Margin/Content/FlagPage/FlagControls"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="CustomColorPicker" type="ColorPickerButton" parent="Scroll/Margin/Content/FlagPage/FlagControls"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(160, 64)
+text = "Custom Color"
+edit_alpha = false
+
+[node name="ClearFlagButton" type="Button" parent="Scroll/Margin/Content/FlagPage/FlagControls"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+text = "Clear Flag"
+
+[node name="FlagPreviewSection" type="VBoxContainer" parent="Scroll/Margin/Content/FlagPage"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FlagPreviewTitle" type="Label" parent="Scroll/Margin/Content/FlagPage/FlagPreviewSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Preview — as it flies on your ship"
+
+[node name="FlagPreviewCenter" type="CenterContainer" parent="Scroll/Margin/Content/FlagPage/FlagPreviewSection"]
+layout_mode = 2
+
+[node name="FlagPreviewTexture" type="TextureRect" parent="Scroll/Margin/Content/FlagPage/FlagPreviewSection/FlagPreviewCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(180, 180)
+stretch_mode = 0

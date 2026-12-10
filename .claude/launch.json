@@ -1,0 +1,41 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mergepiece",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--yes",
+        "http-server",
+        "MergePiece",
+        "-p",
+        "8137",
+        "-c-1",
+        "-s"
+      ],
+      "port": 8137
+    },
+    {
+      "name": "art-gallery",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--yes",
+        "http-server",
+        "art/gallery",
+        "-p",
+        "8138",
+        "-c-1",
+        "-s"
+      ],
+      "port": 8138
+    },
+    {
+      "name": "customizer-lab",
+      "runtimeExecutable": "py",
+      "runtimeArgs": [
+        "tools/sprites/lab_server.py"
+      ],
+      "port": 8139
+    }
+  ]
+}

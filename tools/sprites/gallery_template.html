@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merge Piece art review</title>
+<meta name="claude:search" content="An art review gallery for a pirate merge game: every sprite, icon, avatar layer and scene the game needs, shown as cards. Each card can be approved or marked for revision or redo, with a written note. Filters show new drafts, missing art and placeholders. Looks like a captain's ledger of pixel-art tiles on dark wood.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working review tool with the game's own warmth: quick to scan, easy to mark up.
+   IDEA: the quartermaster's art ledger, each sprite a tile on the chart table.
+   PICTURE: the grid of sprites itself, big and crisp, pixel art never blurred.
+   COLOUR and TYPE: dock-wood brown, sunset amber accent, sea teal support; Pixelify Sans titles, Nunito Sans text.
+   LAYOUT: modest header with progress and filters, then one band per section of cards. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f3e7cf,#1c1410);--panel:light-dark(#fffaf0,#2a1e17);--ink:light-dark(#2a1a12,#f4e6cc);
+ --mute:light-dark(#7a6248,#b8a184);--line:light-dark(#dcc7a2,#44322a);--amber:light-dark(#b8740c,#f0b03c);
+ --teal:light-dark(#1d7a6c,#4cc4b0);--red:light-dark(#a8322a,#ef6a5a);--well:light-dark(#e9dcc2,#150f0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1,h2{font-family:"Pixelify Sans",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:28px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h2 small{font:600 14px "Nunito Sans",sans-serif;color:var(--mute)}
+header{background:var(--panel);border-bottom:2px solid var(--line)}
+@media(min-width:900px) and (min-height:860px){header{position:sticky;top:0;z-index:5}section{scroll-margin-top:240px}}
+header .band{padding-block:16px;display:grid;gap:12px}
+.top{display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+.sum{color:var(--mute);font-size:15px}
+.bar{height:10px;background:var(--well);border-radius:6px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.chip{font:600 14px "Nunito Sans",sans-serif;min-height:40px;padding:8px 14px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chip b{font-weight:700;opacity:.7;margin-left:4px}
+.primary{background:var(--amber);border-color:var(--amber);color:#1c1410}
+.note-banner{font-size:14px;color:var(--mute)}
+.jump{overflow-x:auto;display:flex;gap:14px;font-size:14px}.jump a{color:var(--teal);font-weight:700;flex:none}
+section{scroll-margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;margin-top:16px}
+.grid.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;align-content:start}
+.card[data-v=approve]{border-color:var(--teal)}.card[data-v=revise]{border-color:var(--amber)}.card[data-v=redo]{border-color:var(--red)}
+.pic{position:relative;border-radius:10px;overflow:hidden;cursor:zoom-in;border:0;padding:0;min-height:0;width:100%;display:grid;place-items:center;aspect-ratio:1;
+ background:conic-gradient(var(--well) 25%,var(--bg) 0 50%,var(--well) 0 75%,var(--bg) 0) 0 0/20px 20px}
+.wide .pic{aspect-ratio:16/10}
+.pic img{max-width:88%;max-height:88%}
+.pix img{image-rendering:pixelated;width:88%;height:88%;object-fit:contain}
+.tile{position:absolute;right:8px;bottom:8px;width:52px;height:52px;border-radius:50%;overflow:hidden;background:#4a3c30;box-shadow:0 0 0 2px #f0c040}
+.tile img{width:100%;height:100%;max-width:none;max-height:none}
+.miss{aspect-ratio:1;border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center;padding:14px;text-align:center;color:var(--mute);font-size:14px;background:var(--well)}
+.wide .miss{aspect-ratio:16/10}
+.miss strong{display:block;font-family:"Pixelify Sans",sans-serif;font-size:20px;color:var(--ink)}
+.meta{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.meta h3{margin:0;font-size:17px;line-height:1.2}
+.file{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.badge{font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;border:1.5px solid currentColor}
+.b-new{color:var(--teal)}.b-missing{color:var(--red)}.b-placeholder{color:var(--amber)}.b-existing{color:var(--mute)}
+.verdict{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.verdict button{padding:6px 4px;font-size:13px;min-height:44px}
+.verdict [aria-pressed=true][data-k=approve]{background:var(--teal);border-color:var(--teal);color:#fff}
+.verdict [aria-pressed=true][data-k=revise]{background:var(--amber);border-color:var(--amber);color:#1c1410}
+.verdict [aria-pressed=true][data-k=redo]{background:var(--red);border-color:var(--red);color:#fff}
+textarea{width:100%;min-height:64px;resize:vertical;font:16px/1.4 "Nunito Sans",sans-serif;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.saved{font-size:13px;color:var(--mute);min-height:18px}
+.empty{color:var(--mute);padding:20px 0}
+dialog{border:0;border-radius:16px;padding:0;background:var(--panel);color:var(--ink);width:min(960px,94vw);max-height:92vh}
+dialog::backdrop{background:#000a}
+.dl{display:grid;gap:12px;padding:16px}
+.dl .pic{aspect-ratio:auto;min-height:min(60vh,520px);cursor:default}
+.dl .pic img{max-height:58vh}.dl .pix img{width:100%;height:min(56vh,480px);max-height:none;object-fit:contain}
+.tiers{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.tiers img{width:100%;image-rendering:pixelated;background:var(--well);border-radius:8px}
+.dl textarea{min-height:90px}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
+</style>
+</head>
+<body>
+<header><div class="band">
+  <div class="top">
+    <div><h1>Merge Piece art review</h1>
+    <div class="sum" id="sum">Every art file the game uses or needs.</div></div>
+    <div class="row"><button class="primary" id="copy">Copy all notes</button></div>
+  </div>
+  <div class="bar" id="bar" title="Reviewed"></div>
+  <div class="row" id="chips" role="group" aria-label="Filter"></div>
+  <div class="note-banner" id="store">Connecting to shared notes…</div>
+  <nav class="jump" id="jump"></nav>
+</div></header>
+<main id="main"></main>
+<dialog id="dlg"><div class="dl" id="dlb"></div></dialog>
+<script>
+{
+const ITEMS=/*ITEMS*/[];
+const STATUS={new:'New draft',existing:'In game',placeholder:'Placeholder',missing:'Needs art'};
+const SECS=[['proto','Customizer prototype','48×72 avatar on the 360×640 grid. Layer files show magenta/green key colours: the game swaps them for hair and skin.'],['icons','Merge-deck icons','The 40 tile icons, 24×24 on the grid.'],['avatar','Avatar layers',''],['ship','Ship dock',''],['crew_room','Crew quarters',''],['islands','Islands',''],['world','Other screens','']];
+const FILTERS=[['all','All'],['new','New drafts'],['missing','Needs art'],['placeholder','Placeholders'],['existing','In game'],['unreviewed','Not reviewed'],['noted','Has notes']];
+const LS='mp-art-notes-v1';
+let notes={};try{notes=JSON.parse(localStorage.getItem(LS))||{}}catch(e){}
+let filter='all',db=null,dlgIdx=-1;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key=id=>id.replace(/[^\w-]/g,'_');
+const by=id=>ITEMS.find(i=>i.id===id);
+const shown=i=>{const n=notes[i.id]||{};
+  if(filter==='all')return true;if(filter==='unreviewed')return !n.verdict;if(filter==='noted')return !!(n.note||'').trim();return i.status===filter};
+
+function picHTML(i,big){
+  if(!i.img)return `<div class="miss"><div><strong>Needs art</strong>${esc(i.spec)}</div></div>`;
+  const tile=i.sec==='icons'&&!big?`<span class="tile"><img src="${esc(i.img)}" alt=""></span>`:'';
+  return `<button class="pic ${i.pixel?'pix':''}" data-open="${esc(i.id)}" aria-label="Open ${esc(i.name)} large"><img src="${esc(i.img)}" alt="${esc(i.name)}" loading="lazy">${tile}</button>`;
+}
+function verdictHTML(i){const v=(notes[i.id]||{}).verdict;
+  return `<div class="verdict" role="group" aria-label="Verdict">${[['approve','Approve'],['revise','Revise'],['redo','Redo']].map(([k,l])=>`<button data-k="${k}" data-id="${esc(i.id)}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`}
+function cardHTML(i){const n=notes[i.id]||{};
+  return `<article class="card" data-id="${esc(i.id)}" data-v="${esc(n.verdict||'')}">${picHTML(i)}
+  <div class="meta"><div><h3>${esc(i.name)}</h3><div class="file">${esc(i.file||i.id)}${i.w?` · ${i.w}×${i.h}`:''}</div></div><span class="badge b-${i.status}">${STATUS[i.status]}</span></div>
+  ${verdictHTML(i)}
+  <textarea data-id="${esc(i.id)}" placeholder="Notes or edits for this one…" aria-label="Notes for ${esc(i.name)}">${esc(n.note||'')}</textarea>
+  <div class="saved" data-saved="${esc(i.id)}">${n.at?'Saved '+new Date(n.at).toLocaleString():''}</div></article>`}
+
+function render(){
+  const main=document.getElementById('main');
+  main.innerHTML=SECS.map(([s,t,sub])=>{const list=ITEMS.filter(i=>i.sec===s&&shown(i));
+    return `<section class="band" id="${s}"><h2>${t}<small>${list.length} shown${sub?' · '+sub:''}</small></h2>
+    ${list.length?`<div class="grid ${['icons','avatar'].includes(s)?'':'wide'}">${list.map(cardHTML).join('')}</div>`:'<p class="empty">Nothing here for this filter.</p>'}</section>`}).join('');
+  stats();
+}
+function stats(){
+  const c=k=>ITEMS.filter(i=>i.status===k).length;
+  const rv=ITEMS.filter(i=>(notes[i.id]||{}).verdict);const vc=k=>rv.filter(i=>notes[i.id].verdict===k).length;
+  document.getElementById('sum').textContent=`${ITEMS.length} files: ${c('new')} new drafts, ${c('missing')} still need art, ${c('placeholder')} placeholders, ${c('existing')} in game. Reviewed ${rv.length}.`;
+  const pc=n=>(100*n/ITEMS.length)+'%';
+  document.getElementById('bar').innerHTML=`<i style="width:${pc(vc('approve'))};background:var(--teal)"></i><i style="width:${pc(vc('revise'))};background:var(--amber)"></i><i style="width:${pc(vc('redo'))};background:var(--red)"></i>`;
+  document.getElementById('chips').innerHTML=FILTERS.map(([k,l])=>{const n=ITEMS.filter(i=>{const f=filter;filter=k;const r=shown(i);filter=f;return r}).length;
+    return `<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${l}<b>${n}</b></button>`}).join('');
+}
+document.getElementById('jump').innerHTML=SECS.map(([s,t])=>`<a href="#${s}">${t}</a>`).join('');
+
+// ----- saving -----
+const timers={};
+function save(id){
+  try{localStorage.setItem(LS,JSON.stringify(notes))}catch(e){}
+  clearTimeout(timers[id]);
+  timers[id]=setTimeout(async()=>{const n=notes[id],it=by(id),el=document.querySelector(`[data-saved="${CSS.escape(id)}"]`);
+    if(!db){if(el)el.textContent='Saved in this browser';return}
+    try{await db.collection('notes').doc(key(id)).set({id,name:it.name,file:it.file||it.id,verdict:n.verdict||'',note:n.note||'',at:n.at});
+      if(el)el.textContent='Saved '+new Date(n.at).toLocaleTimeString()}
+    catch(e){if(el)el.textContent='Not saved to shared notes: '+(e.message||'error')+'. Kept in this browser.'}},600);
+}
+function setNote(id,patch){notes[id]={...(notes[id]||{}),...patch,at:Date.now()};save(id)}
+function syncCard(id){
+  document.querySelectorAll(`[data-id="${CSS.escape(id)}"]`).forEach(el=>{const n=notes[id]||{};
+    if(el.matches('article'))el.dataset.v=n.verdict||'';
+    if(el.matches('.verdict button'))el.setAttribute('aria-pressed',n.verdict===el.dataset.k);
+    if(el.matches('textarea')&&document.activeElement!==el)el.value=n.note||''});
+  stats();
+}
+document.addEventListener('click',e=>{
+  const v=e.target.closest('.verdict button');
+  if(v){const id=v.dataset.id,cur=(notes[id]||{}).verdict;setNote(id,{verdict:cur===v.dataset.k?'':v.dataset.k});syncCard(id);return}
+  const ch=e.target.closest('.chip');if(ch){filter=ch.dataset.f;render();return}
+  const op=e.target.closest('[data-open]');if(op&&!op.closest('dialog')){openDlg(op.dataset.open);return}
+  if(e.target.closest('#prev'))step(-1);if(e.target.closest('#next'))step(1);if(e.target.closest('#close'))dlg.close();
+  if(e.target===dlg)dlg.close();
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.matches('textarea[data-id]')){const id=t.dataset.id;notes[id]={...(notes[id]||{}),note:t.value,at:Date.now()};save(id);
+  document.querySelectorAll(`textarea[data-id="${CSS.escape(id)}"]`).forEach(o=>{if(o!==t)o.value=t.value});if(!t.closest('dialog'))stats()}});
+
+// ----- big view -----
+const dlg=document.getElementById('dlg');
+function visible(){return ITEMS.filter(shown)}
+function openDlg(id){const list=visible();dlgIdx=list.findIndex(i=>i.id===id);drawDlg();if(!dlg.open)dlg.showModal()}
+function step(d){const list=visible();if(!list.length)return;dlgIdx=(dlgIdx+d+list.length)%list.length;drawDlg()}
+function drawDlg(){const i=visible()[dlgIdx];if(!i)return;const n=notes[i.id]||{};
+  document.getElementById('dlb').innerHTML=`<div class="meta"><div><h2>${esc(i.name)}</h2><div class="file">${esc(i.file||i.id)}${i.w?` · ${i.w}×${i.h}`:''} · ${STATUS[i.status]}</div></div>
+    <div class="row"><button id="prev" aria-label="Previous">‹ Prev</button><button id="next" aria-label="Next">Next ›</button><button id="close">Close</button></div></div>
+    ${i.img?`<div class="pic ${i.pixel?'pix':''}"><img src="${esc(i.img)}" alt="${esc(i.name)}"></div>`:picHTML(i,true)}
+    ${i.tiers?`<div class="tiers">${i.tiers.map((t,k)=>`<img src="${esc(t)}" alt="Tier ${k+1}" title="Tier ${k+1}">`).join('')}</div>`:''}
+    <p class="file" style="margin:0">${esc(i.spec)}</p>${verdictHTML(i)}
+    <textarea data-id="${esc(i.id)}" placeholder="Notes or edits for this one…" aria-label="Notes for ${esc(i.name)}">${esc(n.note||'')}</textarea>`;
+}
+dlg.addEventListener('keydown',e=>{if(e.target.matches('textarea'))return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+dlg.addEventListener('close',()=>render());
+
+// ----- copy -----
+document.getElementById('copy').addEventListener('click',async()=>{
+  const lines=ITEMS.filter(i=>{const n=notes[i.id];return n&&(n.verdict||(n.note||'').trim())})
+    .map(i=>{const n=notes[i.id];return `${i.file||i.id} [${n.verdict||'no verdict'}] ${(n.note||'').trim()}`});
+  const text=lines.length?lines.join('\n'):'No notes yet.';const b=document.getElementById('copy');
+  try{await navigator.clipboard.writeText(text);b.textContent=`Copied ${lines.length} notes`}
+  catch(e){document.getElementById('dlb').innerHTML=`<h2>Your notes</h2><textarea readonly style="min-height:50vh">${esc(text)}</textarea><div class="row"><button id="close">Close</button></div>`;dlg.showModal()}
+  setTimeout(()=>b.textContent='Copy all notes',2500);
+});
+
+render();
+
+// ----- shared notes (db) -----
+const store=document.getElementById('store');
+const fail=setTimeout(()=>{if(!db)store.textContent='Notes are saving in this browser only. Use "Copy all notes" to send them.'},10000);
+(async()=>{try{
+  db=window.claude&&await window.claude.use('db');
+  if(!db){store.textContent='Notes are saving in this browser only. Use "Copy all notes" to send them.';return}
+  db.collection('notes').onSnapshot(snap=>{clearTimeout(fail);store.textContent='Notes save automatically and Claude can read them.';
+    for(const d of snap.docs){const x=d.data();if(!x||!x.id||!by(x.id))continue;const mine=notes[x.id];
+      if(!mine||(x.at||0)>(mine.at||0)){notes[x.id]={verdict:x.verdict||'',note:x.note||'',at:x.at};syncCard(x.id)}}
+    // push browser-only notes made before the db answered
+    if(!snap.metadata||!snap.metadata.fromCache)for(const id in notes){if(!snap.docs.some(d=>d.id===key(id))&&by(id))save(id)}
+  },err=>{clearTimeout(fail);store.textContent='Shared notes unavailable ('+(err&&err.message||'error')+'). Saving in this browser.';db=null});
+}catch(e){store.textContent='Notes are saving in this browser only. Use "Copy all notes" to send them.';db=null}})();
+}
+</script>
+</body>
+</html>

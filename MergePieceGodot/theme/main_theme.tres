@@ -1,0 +1,105 @@
+[gd_resource type="Theme" load_steps=5 format=3]
+
+; ============================================================
+; main_theme.tres -- default Godot Theme ported from css/styles.css.
+;
+; Colors here are hand-copied from theme/palette.gd (PANEL, PANEL_RIM,
+; PARCHMENT, GOLD, GOLD_LIGHT, INK) since a .tres resource can't reference
+; GDScript constants directly -- keep the two in sync if the palette changes.
+;
+; FONTS: the original CSS uses Google Fonts (Fraunces serif for headings,
+; Inter sans for body text, JetBrains Mono for small mono labels), which
+; can't be downloaded in this sandbox. This theme currently falls back to
+; Godot's built-in default font everywhere. To restore the original
+; typography later: drop Fraunces-*.ttf / Inter-*.ttf / JetBrainsMono-*.ttf
+; into theme/fonts/, load them as FontFile resources, and point this
+; Theme's default_font / per-type "font" overrides (and any
+; "heading"/"mono" theme-type-variation fonts you add) at them.
+; ============================================================
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.0705882, 0.25098, 0.309804, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.105882, 0.333333, 0.4, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_normal"]
+bg_color = Color(0.0705882, 0.25098, 0.309804, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.105882, 0.333333, 0.4, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_hover"]
+bg_color = Color(0.105882, 0.333333, 0.4, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.921569, 0.796078, 0.494118, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_pressed"]
+bg_color = Color(0.0392157, 0.172549, 0.211765, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.784314, 0.588235, 0.235294, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+
+[resource]
+default_font_size = 26
+
+Button/styles/normal = SubResource("StyleBoxFlat_button_normal")
+Button/styles/hover = SubResource("StyleBoxFlat_button_hover")
+Button/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
+Button/styles/disabled = SubResource("StyleBoxFlat_button_normal")
+Button/colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+Button/colors/font_hover_color = Color(0.937255, 0.890196, 0.776471, 1)
+Button/colors/font_pressed_color = Color(0.921569, 0.796078, 0.494118, 1)
+Button/colors/font_disabled_color = Color(0.541176, 0.521569, 0.466667, 1)
+Button/font_sizes/font_size = 26
+
+Panel/styles/panel = SubResource("StyleBoxFlat_panel")
+
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel")
+
+Label/colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+Label/font_sizes/font_size = 24
+
+LineEdit/colors/font_color = Color(0.125490, 0.125490, 0.109804, 1)
+LineEdit/font_sizes/font_size = 24

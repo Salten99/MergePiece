@@ -1,0 +1,188 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/main.gd" id="1_script"]
+[ext_resource type="Theme" path="res://theme/main_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://scenes/components/AvatarRig.tscn" id="3_avatarrig"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_backdrop"]
+bg_color = Color(0.658824, 0.545098, 0.345098, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_header"]
+bg_color = Color(0.937255, 0.890196, 0.776471, 1)
+border_width_bottom = 2
+border_color = Color(0.72549, 0.639216, 0.454902, 1)
+content_margin_left = 26.0
+content_margin_top = 22.0
+content_margin_right = 26.0
+content_margin_bottom = 16.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tabbar"]
+bg_color = Color(0.937255, 0.890196, 0.776471, 1)
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_screenbackdrop"]
+bg_color = Color(0.0705882, 0.25098, 0.309804, 1)
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 20.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_avatarbtn"]
+bg_color = Color(0, 0, 0, 0.15)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72549, 0.639216, 0.454902, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[node name="Main" type="Control"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_backdrop")
+
+[node name="RootVBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HeaderPanel" type="PanelContainer" parent="RootVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_header")
+
+[node name="HeaderVBox" type="VBoxContainer" parent="RootVBox/HeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitleRow" type="HBoxContainer" parent="RootVBox/HeaderPanel/HeaderVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FlagThumb" type="TextureRect" parent="RootVBox/HeaderPanel/HeaderVBox/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 90)
+layout_mode = 2
+size_flags_vertical = 4
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AvatarButton" type="Button" parent="RootVBox/HeaderPanel/HeaderVBox/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 105)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_avatarbtn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_avatarbtn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_avatarbtn")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_avatarbtn")
+tooltip_text = "Edit your character"
+text = ""
+
+[node name="AvatarRigInstance" parent="RootVBox/HeaderPanel/HeaderVBox/TitleRow/AvatarButton" instance=ExtResource("3_avatarrig")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TitleVBox" type="VBoxContainer" parent="RootVBox/HeaderPanel/HeaderVBox/TitleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="TitleLabel" type="Label" parent="RootVBox/HeaderPanel/HeaderVBox/TitleRow/TitleVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.125490, 0.125490, 0.109804, 1)
+theme_override_font_sizes/font_size = 48
+text = "Merge Piece"
+
+[node name="SubtitleLabel" type="Label" parent="RootVBox/HeaderPanel/HeaderVBox/TitleRow/TitleVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.356863, 0.337255, 0.282353, 1)
+theme_override_font_sizes/font_size = 20
+text = "Merge of the Free Seas"
+autowrap_mode = 2
+
+[node name="HeaderNavRow" type="HFlowContainer" parent="RootVBox/HeaderPanel/HeaderVBox/TitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+alignment = 2
+
+[node name="CurrenciesRow" type="HFlowContainer" parent="RootVBox/HeaderPanel/HeaderVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 8
+
+[node name="RopeDivider" type="ColorRect" parent="RootVBox"]
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+color = Color(0.419608, 0.321569, 0.192157, 1)
+
+[node name="TabBarPanel" type="PanelContainer" parent="RootVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tabbar")
+
+[node name="TabBarRow" type="HBoxContainer" parent="RootVBox/TabBarPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ScreenBackdrop" type="PanelContainer" parent="RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_screenbackdrop")
+
+[node name="ScreenContainer" type="Control" parent="RootVBox/ScreenBackdrop"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="MissingScreenLabel" type="Label" parent="RootVBox/ScreenBackdrop/ScreenContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+theme_override_font_sizes/font_size = 28
+text = "Coming soon"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2

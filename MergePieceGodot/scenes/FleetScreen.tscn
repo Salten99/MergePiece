@@ -1,0 +1,96 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/fleet_screen.gd" id="1_script"]
+[ext_resource type="Theme" path="res://theme/main_theme.tres" id="2_theme"]
+
+[node name="FleetScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="Wrap" type="VBoxContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 26
+
+[node name="Margin" type="MarginContainer" parent="Scroll/Wrap"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Header" type="VBoxContainer" parent="Scroll/Wrap/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TitleLabel" type="Label" parent="Scroll/Wrap/Margin/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+text = "⛵ Your Fleet"
+
+[node name="SubLabel" type="Label" parent="Scroll/Wrap/Margin/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.623529, 0.760784, 0.768627, 1)
+autowrap_mode = 2
+text = "0 ships launched. Finish all 10 parts on the Ship tab to add another."
+
+[node name="EmptyState" type="VBoxContainer" parent="Scroll/Wrap"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EmptyMargin" type="MarginContainer" parent="Scroll/Wrap/EmptyState"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 12
+
+[node name="EmptyBox" type="VBoxContainer" parent="Scroll/Wrap/EmptyState/EmptyMargin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BigLabel" type="Label" parent="Scroll/Wrap/EmptyState/EmptyMargin/EmptyBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+text = "No ships yet"
+
+[node name="DescLabel" type="Label" parent="Scroll/Wrap/EmptyState/EmptyMargin/EmptyBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+autowrap_mode = 3
+text = "Merge Ship parts to Legendary on the Merge Deck, install all 10 on the Ship tab, then launch your first vessel."
+
+[node name="FleetGridMargin" type="MarginContainer" parent="Scroll/Wrap"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="FleetGrid" type="GridContainer" parent="Scroll/Wrap/FleetGridMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 2

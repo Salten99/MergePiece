@@ -1,0 +1,262 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/character_screen.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/components/AvatarRig.tscn" id="2_rig"]
+[ext_resource type="Texture2D" path="res://assets/character/custom_background.png" id="3_pagebg"]
+[ext_resource type="Texture2D" path="res://assets/character/changing_room.png" id="4_previewbg"]
+[ext_resource type="Theme" path="res://theme/main_theme.tres" id="5_theme"]
+[ext_resource type="PackedScene" path="res://scenes/components/WardrobePopup.tscn" id="6_wardrobe"]
+
+[node name="CharacterScreen" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("5_theme")
+script = ExtResource("1_script")
+
+[node name="Background" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="PageBgFill" type="ColorRect" parent="Background"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.290196, 0.184314, 0.0941176, 1)
+
+[node name="PageBgTexture" type="TextureRect" parent="Background"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("3_pagebg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PageBgScrim" type="ColorRect" parent="Background"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.0784314, 0.0470588, 0.0235294, 0.55)
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+horizontal_scroll_mode = 0
+
+[node name="Margin" type="MarginContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_bottom = 56
+
+[node name="Content" type="VBoxContainer" parent="Scroll/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="TopBar" type="HBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+
+[node name="BackButton" type="Button" parent="Scroll/Margin/Content/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "← Back to Merge Deck"
+
+[node name="TitleLabel" type="Label" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+theme_override_font_sizes/font_size = 30
+text = "🏴‍☠️ Your Character"
+
+[node name="SubtitleLabel" type="Label" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85098, 0.776471, 0.611765, 1)
+autowrap_mode = 3
+text = "Outfit your captain here. New weapons and wardrobe pieces show up as soon as you buy or unlock them, and you can come back and re-edit anytime."
+
+[node name="RopeDivider" type="ColorRect" parent="Scroll/Margin/Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 3)
+color = Color(0.784314, 0.588235, 0.235294, 1)
+
+[node name="NameSection" type="VBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="NameSectionTitle" type="Label" parent="Scroll/Margin/Content/NameSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+text = "Captain's Name"
+
+[node name="NameLineEdit" type="LineEdit" parent="Scroll/Margin/Content/NameSection"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Name your captain"
+max_length = 30
+
+[node name="PreviewFrame" type="Control" parent="Scroll/Margin/Content"]
+layout_mode = 2
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(420, 560)
+clip_contents = true
+
+[node name="PreviewBgFill" type="ColorRect" parent="Scroll/Margin/Content/PreviewFrame"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.290196, 0.184314, 0.0941176, 1)
+
+[node name="PreviewBgTexture" type="TextureRect" parent="Scroll/Margin/Content/PreviewFrame"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("4_previewbg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="PreviewBgScrim" type="ColorRect" parent="Scroll/Margin/Content/PreviewFrame"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.0784314, 0.0470588, 0.0235294, 0.4)
+
+[node name="PreviewAvatarRig" parent="Scroll/Margin/Content/PreviewFrame" instance=ExtResource("2_rig")]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -130.0
+offset_top = -170.0
+offset_right = 130.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BuildSection" type="VBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BuildSectionTitle" type="Label" parent="Scroll/Margin/Content/BuildSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+text = "Body Type"
+
+[node name="BuildRow" type="HBoxContainer" parent="Scroll/Margin/Content/BuildSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeightSection" type="VBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeightSectionTitle" type="Label" parent="Scroll/Margin/Content/HeightSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+text = "Height"
+
+[node name="HeightRow" type="HBoxContainer" parent="Scroll/Margin/Content/HeightSection"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeightSlider" type="HSlider" parent="Scroll/Margin/Content/HeightSection/HeightRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HeightValueLabel" type="Label" parent="Scroll/Margin/Content/HeightSection/HeightRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+horizontal_alignment = 2
+text = "6 ft"
+
+[node name="HairColorSection" type="VBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HairColorSectionTitle" type="Label" parent="Scroll/Margin/Content/HairColorSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+text = "Hair Color"
+
+[node name="HairColorRow" type="HBoxContainer" parent="Scroll/Margin/Content/HairColorSection"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HairColorSlider" type="HSlider" parent="Scroll/Margin/Content/HairColorSection/HairColorRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HairColorResetButton" type="Button" parent="Scroll/Margin/Content/HairColorSection/HairColorRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Original"
+
+[node name="WeaponSection" type="VBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="WeaponSectionTitle" type="Label" parent="Scroll/Margin/Content/WeaponSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+text = "Weapon"
+
+[node name="WeaponContainer" type="VBoxContainer" parent="Scroll/Margin/Content/WeaponSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WardrobeButton" type="Button" parent="Scroll/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "🎨 Customize Wardrobe (Hair, Hat, Outfit)"
+
+[node name="StatsContainer" type="VBoxContainer" parent="Scroll/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ArtFilesSection" type="VBoxContainer" parent="Scroll/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ArtFilesTitle" type="Label" parent="Scroll/Margin/Content/ArtFilesSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937255, 0.890196, 0.776471, 1)
+text = "Art Files"
+
+[node name="ArtFilesSubtitleLabel" type="Label" parent="Scroll/Margin/Content/ArtFilesSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85098, 0.776471, 0.611765, 1)
+autowrap_mode = 3
+text = "Loading…"
+
+[node name="ArtFilesListLabel" type="RichTextLabel" parent="Scroll/Margin/Content/ArtFilesSection"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 90)
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="WardrobePopup" parent="." instance=ExtResource("6_wardrobe")]
+unique_name_in_owner = true
+layout_mode = 1

@@ -1,0 +1,71 @@
+# Handoff: pixel-art pass and character customizer (2026-12-10)
+
+## Where things stand
+- **One pixel grid for the whole game:** 360×640 base screen, scaled ×3 to 1080×1920, crisp pixels. The rules are in `art/ART_BIBLE.md`.
+- **Characters use realistic proportions.** The base model is the **GandalfHardcore** pack in `pixel ref/`. It replaces the earlier chibi 48×72 prototype (`tools/sprites/avatar.py`, superseded).
+- **Merge icons:** all 39 redrawn at 24×24 in `art/generated/items/` (made by `tools/sprites/icons.py`). They are **not yet copied into the game.**
+- **Nothing is wired into the game yet.** The web prototype and the Godot port still use the old art and resolution.
+- **Git:** branch `main`. Nothing from this session is committed; `.gitignore` is modified and `tools/` is untracked.
+
+## Licence: important
+The GandalfHardcore licence allows commercial games and edits. It forbids redistribution, repackaging, AI training, game tools, NFTs and print.
+- `pixel ref/` is git-ignored. `art/` was already git-ignored, so `art/vendor/` (the extracted copy) is too.
+- Never commit, publish or share vendor art: no public repo, no published artifact.
+- Shipping it inside the game build is fine.
+
+## Base model facts
+| Item | Detail |
+|---|---|
+| Sheets | 800×448 per layer = 10 frames × 7 rows of 80×64 frames. Rows: idle, walk, run, jump, fall, use, death |
+| Figure | About 44px tall, about 6.5 heads, 3/4 view facing right. Head occupies rows 21–31 of the idle frame |
+| Skin | 4-shade ramp, palette-swapped from tone 1 `#fef0e4 #f3d0c4 #dea99f #b86a6a`. The 5 stock tones are clean 1:1 swaps |
+| Hair | 4-shade ramp keyed to black `#0a0b08 #171514 #232220 #383633`. Any ramp recolours it |
+| Layer order | body → bottom → top → feet → hair → hat |
+
+## Tools (`tools/sprites/`)
+- **`vendor_gandalf.py`:** rebuilds `art/vendor/gh/` from the zips: bodies, hair, hats, clothing, `manifest.json`, and the lab page. Rerun it after changing `customizer.html`, or copy that file to `art/vendor/gh/index.html`.
+  - **Hair** is one shared list, **Hair 1–16**, on both bodies. The female head sits 1–2px off the male head, and the offset changes per frame. `head_offsets()` measures that shift for every frame (heads overlap about 98%), and each style is saved shifted to fit the other body. Hair 4 and Hair 6 include beards. Three styles have fixed colours: the original Fancy, Queen and Shield Maiden hair.
+  - **Hats and clothing** are still per sex: 23 male and 20 female hats; 26 male and 68 female clothing pieces.
+- **`customizer.html`:** the lab page.
+  - Options: Male/Female, 6 body types, 5 skins, Hair 1–16, 10 hair colours (5 stock plus white, blue, green, pink, orange), and hat, top, bottom and feet slots.
+  - It plays every animation row and shows a ×2 customizer view and a ×1 in-game view.
+  - Run it with the `customizer-lab` entry in `.claude/launch.json`. That now starts `tools/sprites/lab_server.py`, a local Python server: port 8139, or the `PORT` the launcher gives. It serves `art/vendor/gh` and accepts saves only for touch-up files.
+- **`editor.html`:** the sprite touch-up editor, at `/editor.html` on the lab server (linked from the lab).
+  - Pick a sex, body type, animation row and frame, and paint the body's touch-up layer at 10×.
+  - Tools: Pencil (B); Undo pixel (E), which removes your edit; Erase body (X), which paints magenta and turns the body pixel transparent; Pick (I, or right-click).
+  - Palette: the skin ramp, ink, and every colour in the current frame.
+  - Also: grid, onion skin, marks on edited pixels, hold Space to see the frame without edits, copy/paste/clear a frame, undo/redo (Ctrl+Z / Ctrl+Y), and Save (Ctrl+S) straight to `types/*_touchup.png`.
+  - A live preview plays the row in any skin tone, optionally with a sample outfit.
+- **`body_types.py`:** body types, **wired into the build and the lab**: Standard, Short, Slim, Broad, Heavy and Muscular.
+  - Method: a per-pixel remap measured from the body sheet, frame by frame, and applied identically to every layer (body, clothes, hair, hats), so every item fits with no per-item work. Only outline-free columns are copied, so no lines get thicker; width added behind the body's centre grows left and width in front grows right, so edges stay smooth.
+    - Short / Slim: 6 of the 43 rows (about 15%) removed / added, spread evenly over torso, arms and legs (rows 14, 20, 25, 29, 32, 39 below the head top), so the proportions stay the same. Both also have a chest 2 of about 13 columns narrower (~15%, `SLIM_CHEST`), easing back in at the shoulders and waist. Slim is the old Tall; Small was removed.
+    - Broad: +2 torso, thicker neck, arms and legs (+1 each).
+    - Heavy: a torso 1 row shorter than Standard (row 20 removed), a rounded belly and back, a thicker neck and chin, arms +2 at the upper arm tapering to +1, legs +2 at the thigh tapering to +1.
+    - Muscular: a torso 1 row shorter than Standard (row 20 removed), a V-shaped chest and shoulders, with neck, biceps, forearms, thighs and calves each grown in proportion to the chest. Lying death frames thicken upward off the floor instead.
+  - Output: `art/vendor/gh/types/<sex>_<type>.png`, one 800×448 map per sex and type (R = source x, G = source y, A = filled; about 50 KB for all of them), plus a `body_types` list in `manifest.json`. `warp()` in `customizer.html` applies a map in a few lines; Godot can do the same.
+  - **Touch-ups:** every type, Standard included, has `types/<sex>_<type>_touchup.png`. It is drawn over the warped body, before the skin swap, in the master skin ramp. Magenta `#ff00ff` pixels erase the body pixel under them; `apply_touchup()` in Python and the lab both handle this, and the game must too. The build writes a generated first pass (belly fold, chest line) **only when the file is missing**, so hand edits survive rebuilds. The first pass is subtle. If a type's spec changes, its touch-ups no longer line up: delete them and rebuild (hand edits then have to be redone).
+  - Run `py body_types.py --build` (`vendor_gandalf.py` also calls it). `py body_types.py <out.png> "r,c;r,c" Heavy,Muscular` writes a study sheet.
+  - Checked: every frame of all 7 rows for every type, both sexes, dressed. Standard is pixel-identical to the source, and the lab output matches Python pixel for pixel.
+  - Known rough spots: a flat shadow patch on Heavy male's belly; long forearm outlines across the belly in the run row; a few stray dark pixels on Heavy female's run frames. These are jobs for the hand touch-up layer.
+- **`pixelkit.py`, `icons.py`, `preview.py`, `build_gallery.py`, `gallery_template.html`:** the icon kit and the review gallery.
+- **`mannequin.py`:** a rough height study (`art/studies/height_study.png`).
+
+## Review gallery
+- Published artifact "Merge Piece art review": https://claude.ai/artifact/Jf2gxZQiUSboAbkPtG9Gtq (slug `8efaa94c-3d81-4d0a-825b-e52d6eef05ea`, private).
+- Notes are stored in its db collection `notes`, which was empty at last check.
+- It shows the 24px icons and the **old chibi prototype** (now outdated). It must not get vendor art.
+
+## Decisions
+1. Heavy and Muscular ship as generated sizes plus hand touch-ups (decided 2026-12-10). Tops need no per-item fixes, because the warp moves every layer the same way.
+
+## Next steps
+1. Hand touch-ups: in Aseprite, paint over the `types/*_touchup.png` files (master skin ramp only, light from the top-left), starting with the rough spots listed under `body_types.py`.
+2. Draw pirate pieces on the base in its style: tricorn, bandana, coat, vest, sash, boots. Use the 80×64 frames, ink `#13131c`, 3–4 shade ramps and light from the top-left, and cover every animation row in use.
+3. Optional: more skin tones (just new ramps); separate face layers (faces are drawn into the bodies today).
+4. Move the game to the grid:
+   - Godot: 360×640 viewport, `viewport` stretch, integer scale, Nearest filter.
+   - Web: `image-rendering: pixelated` and whole-number scale.
+   - Then rework the layouts.
+5. Replace the in-game avatar system (painted 240×280 layers, hue-rotate filter) with layered sheets plus palette swap. Web: `avatar-data.js`; Godot: `avatar_rig.gd`.
+6. Copy the 24px icons into the game assets, then redraw the scenes on the grid (sizes in the art bible).
+7. Clean up: drop the old chibi prototype from the gallery.
