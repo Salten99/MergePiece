@@ -26,8 +26,10 @@ label{display:flex;gap:6px;align-items:center;color:var(--mute)}
 #strip canvas{background:#5ec8e1;border:2px solid transparent;border-radius:4px;cursor:pointer;image-rendering:pixelated;width:80px;height:64px}
 #strip canvas.on{border-color:var(--acc)}
 #strip .wrap{position:relative}#strip .dot{position:absolute;right:4px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
-.canvasbox{min-width:0}
-#ed{display:block;width:100%;max-width:800px;height:auto;image-rendering:pixelated;cursor:crosshair;touch-action:none}
+.canvasbox{min-width:0;overflow:auto;max-height:calc(100vh - 190px);border-radius:6px}
+.canvasbox.pan,.canvasbox.pan #ed{cursor:grabbing}
+#zoomv{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+#ed{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair;touch-action:none}
 #status{color:var(--mute)}#status.dirty{color:var(--warn)}
 #hover{font:12px ui-monospace,monospace;color:var(--mute)}
 .prev{background:#5ec8e1;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;gap:16px;padding:8px}
@@ -56,6 +58,7 @@ p.help{color:var(--mute);margin:0;font-size:12px}
     <label><input type="checkbox" id="onion"> Previous frame (onion skin)<kbd>O</kbd></label>
     <label><input type="checkbox" id="marks" checked> Mark edited pixels</label>
     <p class="help">Hold <b>Space</b> to see the frame without your edits.</p>
+    <p class="help">Zoom with <b>+</b> / <b>−</b>, <b>Ctrl+scroll</b> (zooms at the cursor) or the buttons; <b>0</b> fits. Drag with the <b>middle button</b> to pan.</p>
   </fieldset>
   <fieldset><legend>Frame</legend>
     <button id="copy">Copy</button><button id="paste" disabled>Paste</button><button id="clear">Clear edits</button>
@@ -65,6 +68,7 @@ p.help{color:var(--mute);margin:0;font-size:12px}
 <section class="stagewrap">
   <div class="bar"><select id="row" aria-label="Animation"></select>
     <button id="fp" aria-label="Previous frame">◀</button><button id="fn" aria-label="Next frame">▶</button>
+    <button id="zout" title="Zoom out (−)" aria-label="Zoom out">−</button><span id="zoomv">100%</span><button id="zin" title="Zoom in (+)" aria-label="Zoom in">+</button><button id="zfit" title="Fit (0)">Fit</button>
     <span id="hover"></span></div>
   <div id="strip"></div>
   <div class="canvasbox"><canvas id="ed" width="800" height="640"></canvas></div>
@@ -80,7 +84,7 @@ p.help{color:var(--mute);margin:0;font-size:12px}
 </aside>
 </main>
 <script>
-const FW=80,FH=64,Z=10,W=800,H=448,CUT=[255,0,255];
+const FW=80,FH=64,W=800,H=448,CUT=[255,0,255];
 const ANIMS=['Idle','Walk','Run','Jump','Fall','Use / attack','Death'];
 const OUTFIT={male:['clothing/male/pants.png','clothing/male/shirt.png','clothing/male/boots.png'],female:['clothing/female/skirt.png','clothing/female/corset.png','clothing/female/boots.png']};
 const $=id=>document.getElementById(id), ed=$('ed'), ex=ed.getContext('2d');
@@ -110,14 +114,14 @@ let S;  // current sheet
 function draw(){if(!S)return;const r=st.row,c=st.frame;
   ex.imageSmoothingEnabled=false;
   for(let y=0;y<FH;y+=4)for(let x=0;x<FW;x+=4){ex.fillStyle=((x+y)/4)%2?'#56bcd6':'#5ec8e1';ex.fillRect(x*Z,y*Z,4*Z,4*Z)}
-  if($('onion').checked&&c>0){ex.globalAlpha=.28;ex.drawImage(toCanvas(frame(S,r,c-1)),0,0,W,FH*Z);ex.globalAlpha=1}
-  ex.drawImage(toCanvas(frame(S,r,c,{edits:!st.peek})),0,0,W,FH*Z);
+  if($('onion').checked&&c>0){ex.globalAlpha=.28;ex.drawImage(toCanvas(frame(S,r,c-1)),0,0,FW*Z,FH*Z);ex.globalAlpha=1}
+  ex.drawImage(toCanvas(frame(S,r,c,{edits:!st.peek})),0,0,FW*Z,FH*Z);
   if($('marks').checked&&!st.peek){const t=S.tu.data;
     for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){const k=((r*FH+y)*W+c*FW+x)*4;if(!t[k+3])continue;
       if(isCut(t,k)){ex.strokeStyle='#ff00ff';ex.lineWidth=2;ex.beginPath();ex.moveTo(x*Z+2,y*Z+2);ex.lineTo(x*Z+Z-2,y*Z+Z-2);ex.moveTo(x*Z+Z-2,y*Z+2);ex.lineTo(x*Z+2,y*Z+Z-2);ex.stroke()}
       else{ex.fillStyle='#f0b43c';ex.fillRect(x*Z+Z-3,y*Z+1,2,2)}}}
   if($('grid').checked){ex.strokeStyle='rgba(0,0,0,.12)';ex.lineWidth=1;ex.beginPath();
-    for(let x=0;x<=FW;x++){ex.moveTo(x*Z+.5,0);ex.lineTo(x*Z+.5,FH*Z)}for(let y=0;y<=FH;y++){ex.moveTo(0,y*Z+.5);ex.lineTo(W,y*Z+.5)}ex.stroke()}
+    for(let x=0;x<=FW;x++){ex.moveTo(x*Z+.5,0);ex.lineTo(x*Z+.5,FH*Z)}for(let y=0;y<=FH;y++){ex.moveTo(0,y*Z+.5);ex.lineTo(FW*Z,y*Z+.5)}ex.stroke()}
   if(hover){ex.strokeStyle='#fff';ex.lineWidth=2;ex.strokeRect(hover[0]*Z+1,hover[1]*Z+1,Z-2,Z-2)}
 }
 function strip(){const el=$('strip');el.innerHTML='';const t=S.tu.data;
@@ -148,9 +152,24 @@ function line(a,b,fn){let[x0,y0]=a;const[x1,y1]=b,dx=Math.abs(x1-x0),dy=-Math.ab
 function cell(e){const r=ed.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/r.width*FW),Math.floor((e.clientY-r.top)/r.height*FH)]}
 function commit(label){if(stroke&&stroke.size){S.undo.push({row:st.row,frame:st.frame,px:stroke});S.redo=[];S.dirty=true}stroke=null;refresh()}
 ed.addEventListener('contextmenu',e=>e.preventDefault());
-ed.addEventListener('pointerdown',e=>{if(!S)return;const p=cell(e);ed.setPointerCapture(e.pointerId);
+// zoom: the canvas is redrawn at a resolution matching its on-screen size, so the grid stays crisp
+const box=document.querySelector('.canvasbox'),ZOOMS=[1,1.5,2,3,4,6,8];let Z=10,zoom=1,pan=null;
+function setZoom(z,ax,ay){const r=ed.getBoundingClientRect(),b=box.getBoundingClientRect();
+  ax??=b.left+box.clientWidth/2;ay??=b.top+box.clientHeight/2;const fx=(ax-r.left)/r.width,fy=(ay-r.top)/r.height;
+  zoom=Math.max(ZOOMS[0],Math.min(ZOOMS.at(-1),z));const w=Math.round(Math.min(box.clientWidth||800,800)*zoom);
+  Z=Math.min(48,Math.max(10,Math.ceil(w/FW*devicePixelRatio)));if(ed.width!=FW*Z){ed.width=FW*Z;ed.height=FH*Z}
+  ed.style.width=zoom==1?'min(100%,800px)':w+'px';box.scrollLeft=fx*w-(ax-b.left);box.scrollTop=fy*w*FH/FW-(ay-b.top);
+  $('zoomv').textContent=Math.round(zoom*100)+'%';$('zout').disabled=zoom<=ZOOMS[0];$('zin').disabled=zoom>=ZOOMS.at(-1);draw()}
+const zoomStep=(d,ax,ay)=>setZoom(d>0?ZOOMS.find(v=>v>zoom+1e-6)??zoom:[...ZOOMS].reverse().find(v=>v<zoom-1e-6)??zoom,ax,ay);
+$('zin').onclick=()=>zoomStep(1);$('zout').onclick=()=>zoomStep(-1);$('zfit').onclick=()=>setZoom(1);
+box.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoomStep(e.deltaY<0?1:-1,e.clientX,e.clientY)},{passive:false});
+box.addEventListener('pointerdown',e=>{if(e.button!=1)return;e.preventDefault();pan=[e.clientX,e.clientY,box.scrollLeft,box.scrollTop];box.classList.add('pan');box.setPointerCapture(e.pointerId)},true);
+box.addEventListener('pointermove',e=>{if(pan){box.scrollLeft=pan[2]-(e.clientX-pan[0]);box.scrollTop=pan[3]-(e.clientY-pan[1])}});
+box.addEventListener('pointerup',e=>{if(pan&&e.button==1){pan=null;box.classList.remove('pan')}});
+addEventListener('resize',()=>setZoom(zoom));
+ed.addEventListener('pointerdown',e=>{if(!S||e.button==1)return;const p=cell(e);ed.setPointerCapture(e.pointerId);
   if(e.button==2){pick(...p);draw();return}stroke=new Map();last=p;apply(...p);draw()});
-ed.addEventListener('pointermove',e=>{if(!S)return;const p=cell(e);hover=p;
+ed.addEventListener('pointermove',e=>{if(!S)return;if(pan)return;const p=cell(e);hover=p;
   const k=((st.row*FH+p[1])*W+st.frame*FW+p[0])*4;$('hover').textContent=p[0]>=0&&p[0]<FW&&p[1]>=0&&p[1]<FH?`x ${p[0]}  y ${p[1]}${S.tu.data[k+3]?'  (edited)':''}`:'';
   if(stroke&&st.tool!='pick'){line(last,p,apply);last=p}draw()});
 ed.addEventListener('pointerup',()=>{if(stroke)commit()});
@@ -186,7 +205,7 @@ async function preview(){if(!S)return;const n=S.counts[st.row];const c=$('play')
 setInterval(()=>{pf++;preview()},140);
 
 async function load(){$('status').textContent='Loading…';S=await sheet();st.frame=Math.min(st.frame,S.counts[st.row]-1);$('file').textContent=S.file;
-  btns();refresh()}
+  btns();if(!ed.style.width)setZoom(1);refresh()}
 function btns(){const mk=(el,items,cur,label,set)=>{el.innerHTML='';items.forEach((v,i)=>{const b=document.createElement('button');b.textContent=label(v,i);
     b.setAttribute('aria-pressed',cur(v,i));b.onclick=()=>{set(v,i);load()};el.append(b)})};
   mk($('sex'),['male','female'],v=>v==st.sex,v=>v[0].toUpperCase()+v.slice(1),v=>st.sex=v);
@@ -200,6 +219,7 @@ addEventListener('keydown',e=>{if(e.target.tagName=='SELECT'||e.target.tagName==
   else if(e.ctrlKey||e.metaKey||e.altKey)return;
   else if(k==' '){e.preventDefault();if(!st.peek){st.peek=true;draw()}}
   else if({b:1,e:1,x:1,i:1}[k])setTool({b:'pencil',e:'erase',x:'cut',i:'pick'}[k]);
+  else if(k=='+'||k=='='){zoomStep(1)}else if(k=='-'||k=='_'){zoomStep(-1)}else if(k=='0'){setZoom(1)}
   else if(k=='g'){$('grid').checked=!$('grid').checked;draw()}else if(k=='o'){$('onion').checked=!$('onion').checked;draw()}
   else if(k=='arrowright'||k==']'){e.preventDefault();frameStep(1)}else if(k=='arrowleft'||k=='['){e.preventDefault();frameStep(-1)}
   else if(k=='arrowdown'||k=='arrowup'){e.preventDefault();st.row=(st.row+(k=='arrowdown'?1:6))%7;$('row').value=st.row;st.frame=Math.min(st.frame,S.counts[st.row]-1);refresh()}});

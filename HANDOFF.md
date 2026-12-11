@@ -34,7 +34,7 @@ The GandalfHardcore licence allows commercial games and edits. It forbids redist
   - Pick a sex, body type, animation row and frame, and paint the body's touch-up layer at 10×.
   - Tools: Pencil (B); Undo pixel (E), which removes your edit; Erase body (X), which paints magenta and turns the body pixel transparent; Pick (I, or right-click).
   - Palette: the skin ramp, ink, and every colour in the current frame.
-  - Also: grid, onion skin, marks on edited pixels, hold Space to see the frame without edits, copy/paste/clear a frame, undo/redo (Ctrl+Z / Ctrl+Y), and Save (Ctrl+S) straight to `types/*_touchup.png`.
+  - Also: grid, onion skin, zoom up to 800% (+ / − / 0, Ctrl+scroll at the cursor, middle-drag to pan), marks on edited pixels, hold Space to see the frame without edits, copy/paste/clear a frame, undo/redo (Ctrl+Z / Ctrl+Y), and Save (Ctrl+S) straight to `types/*_touchup.png`.
   - A live preview plays the row in any skin tone, optionally with a sample outfit.
 - **`body_types.py`:** body types, **wired into the build and the lab**: Standard, Short, Slim, Broad, Heavy and Muscular.
   - Method: a per-pixel remap measured from the body sheet, frame by frame, and applied identically to every layer (body, clothes, hair, hats), so every item fits with no per-item work. Only outline-free columns are copied, so no lines get thicker; width added behind the body's centre grows left and width in front grows right, so edges stay smooth.
