@@ -36,6 +36,14 @@
         "tools/sprites/lab_server.py"
       ],
       "port": 8139
+    },
+    {
+      "name": "pixel-editor",
+      "runtimeExecutable": "py",
+      "runtimeArgs": [
+        "tools/pixel_editor/server.py"
+      ],
+      "port": 8141
     }
   ]
 }

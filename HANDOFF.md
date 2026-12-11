@@ -50,6 +50,14 @@ The GandalfHardcore licence allows commercial games and edits. It forbids redist
 - **`pixelkit.py`, `icons.py`, `preview.py`, `build_gallery.py`, `gallery_template.html`:** the icon kit and the review gallery.
 - **`mannequin.py`:** a rough height study (`art/studies/height_study.png`).
 
+## General pixel editor (`tools/pixel_editor/`)
+- For any pixel art and animation, not just body touch-ups. Run the `pixel-editor` entry in `.claude/launch.json` (`py tools/pixel_editor/server.py [port] [folder]`, port 8141). It opens and saves any PNG inside the project folder (or the folder given), on 127.0.0.1 only; writes are PNG-only and can't leave that folder.
+- Sheets are grids of frames: each row is one animation, and a row's frame count is its last non-empty frame. New (frame size, frames, rows), Open (server file list with a filter, a file from your computer, or drag and drop; you set the frame size), Save, Save as (new folders are created), Download PNG. It reopens the last file on start.
+- Tools: Pencil B (Shift+click for a line), Eraser E, Fill F, Line L, Rectangle R, Pick I or right-click, Mirror M. A palette is saved in the browser, and the sheet's own colours are listed.
+- Frames: add, duplicate, delete, move, copy/paste (Ctrl+C / Ctrl+V), clear, flip. Rows: add, duplicate, delete, move. Undo/redo covers all of it.
+- View: zoom 100–6400% (+ − 0, Ctrl+scroll, middle-drag pan), grid with an 8 px guide, onion skin (previous, or previous and next), and an animated preview with fps and size settings.
+- Save new art under `art/work/` (git-ignored) or a game folder. Vendor sheets can be opened locally, but the licence rules above still apply to anything made from them.
+
 ## Review gallery
 - Published artifact "Merge Piece art review": https://claude.ai/artifact/Jf2gxZQiUSboAbkPtG9Gtq (slug `8efaa94c-3d81-4d0a-825b-e52d6eef05ea`, private).
 - Notes are stored in its db collection `notes`, which was empty at last check.
