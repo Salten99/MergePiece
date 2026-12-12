@@ -13,3 +13,6 @@ art/
 
 # Licensed art packs: no redistribution allowed (GandalfHardcore licence)
 pixel ref/
+
+# GandalfHardcore layers copied into the game by tools/sprites/game_assets.py (licence: never commit)
+MergePiece/assets/gh/

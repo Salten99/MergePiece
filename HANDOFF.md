@@ -63,6 +63,15 @@ The GandalfHardcore licence allows commercial games and edits. It forbids redist
 - Notes are stored in its db collection `notes`, which was empty at last check.
 - It shows the 24px icons and the **old chibi prototype** (now outdated). It must not get vendor art.
 
+## Screen flow
+- **`docs/screen-flow.md` is the source of truth** for the screens and how they connect, and both the web version and Godot build from it. It defines 4 places (Deck, Sea, Crew, Ship), a Captain sheet, a single Back stack, badges, how items leave the board, the 360×640–800 scaling rules, autosave, and a file-by-file web migration checklist.
+- It comes from the 2026-12-11 layout council: `council/council-report-2026-12-11-1206.html`.
+- **Web: built (2026-12-11).** The game is a 360-wide portrait frame, 640–800 tall, at a whole-number zoom (`fitFrame()` in `js/render-shell.js`). Navigation lives in `NAV` and `renderAll()` (render-shell.js and render-worldmap.js), and the game autosaves (state.js). The board is 12 × 28 px tiles.
+  - Sheets: Captain, Wardrobe, Port, Island, Crew member.
+  - New players start with two mergeable pairs on the board and three tips.
+  - Item icons are still 404ing (`assets/items/`, not copied in yet); the letter fallback shows instead.
+- **Godot: not started.** Port the `NAV` table and the Back order, not the DOM.
+
 ## Decisions
 1. Heavy and Muscular ship as generated sizes plus hand touch-ups (decided 2026-12-10). Tops need no per-item fixes, because the warp moves every layer the same way.
 
@@ -74,6 +83,9 @@ The GandalfHardcore licence allows commercial games and edits. It forbids redist
    - Godot: 360×640 viewport, `viewport` stretch, integer scale, Nearest filter.
    - Web: `image-rendering: pixelated` and whole-number scale.
    - Then rework the layouts.
-5. Replace the in-game avatar system (painted 240×280 layers, hue-rotate filter) with layered sheets plus palette swap. Web: `avatar-data.js`; Godot: `avatar_rig.gd`.
+5. **Web done (2026-12-11):** the web game's avatar now composites the GandalfHardcore sheets with our body types and touch-ups (`MergePiece/js/avatar-data.js`, same pipeline as the lab). The old painted 240×280 avatar art in `assets/avatar/` is deleted.
+   - Run `py tools/sprites/game_assets.py` to copy the layers into `MergePiece/assets/gh/` (git-ignored: the licence forbids committing them). Rerun after editing touch-ups or body types.
+   - Options: male/female × 6 body types, 5 skin tones, Hair 1–16 (Hair Color slider = generated 4-shade ramps; Hair 3, 9, 10 keep their own colours), 13 hats both bodies have, 7 outfit sets built from pack clothing, and hand items for 4 of the 6 shop weapons (Flintlock and Marlinspike have no pack art). The game draws the first idle frame, cropped to x 20–59, y 6–63.
+   - Still to do: Godot (`avatar_rig.gd`), animation, and pirate-specific pieces.
 6. Copy the 24px icons into the game assets, then redraw the scenes on the grid (sizes in the art bible).
 7. Clean up: drop the old chibi prototype from the gallery.

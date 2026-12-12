@@ -2,40 +2,31 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Merge Piece — Merge Prototype</title>
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
 <div class="app">
-  <header>
-    <div class="title-row">
-      <div class="title-with-avatar">
-        <canvas id="headerFlagCanvas" class="header-flag" title="Your flag"></canvas>
-        <canvas id="headerAvatarCanvas" class="header-avatar"></canvas>
-        <div>
-          <h1>Merge Piece</h1>
-          <div class="subtitle" id="subtitle-text">Merge of the Free Seas</div>
-        </div>
-      </div>
-      <nav class="header-nav" id="headerNav"></nav>
-    </div>
-    <div class="currencies">
-      <div class="currency"><span class="dot gold">G</span><span class="val" id="gold-val">0</span></div>
-      <div class="currency"><span class="dot renown">R</span><span class="val" id="renown-val">0</span></div>
-      <div class="currency"><span class="dot ledger">L</span><span class="val" id="ledger-val">0</span></div>
-      <div class="currency"><span class="dot power">⚔</span><span class="val" id="power-val">0</span></div>
-      <div class="currency"><span class="dot bounty">$</span><span class="val" id="bounty-val">0</span></div>
-    </div>
+  <header class="hud">
+    <button type="button" class="hud-portrait" id="hudPortrait" aria-label="Captain: character, logbook, how to play, settings" title="Captain">
+      <canvas id="headerAvatarCanvas" class="header-avatar"></canvas>
+      <span class="badge-dot" aria-hidden="true" hidden></span>
+    </button>
+    <canvas id="headerFlagCanvas" class="header-flag" title="Your flag" hidden></canvas>
+    <h1 class="visually-hidden">Merge Piece</h1>
+    <div class="hud-chips" id="hudChips"></div>
+    <span class="saved-cue" id="savedCue" aria-hidden="true">✓ Saved</span>
   </header>
 
   <div class="rope-divider"></div>
-  <nav class="tabs" id="tabs"></nav>
   <main id="main"></main>
+  <div id="sheetRoot" hidden></div>
+  <nav class="bottom-nav" id="bottomNav" aria-label="Places"></nav>
 </div>
 
-<div id="toast"></div>
-<div id="modalRoot"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <!--
   The game used to be one giant inline <script>. It's now split into

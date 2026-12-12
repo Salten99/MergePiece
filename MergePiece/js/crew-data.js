@@ -60,7 +60,8 @@ function crewAppearanceBase(roleKey){
   let hash = 0;
   for(let i=0;i<roleKey.length;i++){ hash = (hash*31 + roleKey.charCodeAt(i)) >>> 0; }
   const build = AVATAR.builds[hash % AVATAR.builds.length].key;
-  return { build };
+  const skin = AVATAR.skins[(hash >>> 4) % AVATAR.skins.length].key;
+  return { build, skin };
 }
 
 // weapon/weaponTier are the CURRENTLY equipped weapon (null = unarmed) and
@@ -69,14 +70,15 @@ function crewAppearanceBase(roleKey){
 // equippable on them regardless of Shop ownership, unlike a plain
 // shop-bought weapon (equipping one of those gives weaponTier 0, no
 // bonus — see equipCrewWeapon()).
+const CREW_STARTER_WARDROBE = { hair:'hair_1', hat:'cap_red', outfit:'vest' };
 function crewWardrobeFor(roleKey){
-  return state.crewWardrobe[roleKey] || { hair:'crop', hat:'bandana', outfit:'vest', weapon:null, weaponTier:0, foundWeapons:{} };
+  return state.crewWardrobe[roleKey] || { ...CREW_STARTER_WARDROBE, weapon:null, weaponTier:0, foundWeapons:{} };
 }
 
 // The captain's true composited look, for anywhere the REAL avatar needs
 // to show (Character tab preview, its height slider, its Body Type
-// swatches, the header portrait) — build/weapon/heightScale/hairColor/
-// eyeColor come from state.avatar (their real home), but hair/hat/outfit
+// swatches, the header portrait) — build/skin/weapon/heightScale/hairColor
+// come from state.avatar (their real home), but hair/hat/outfit
 // come from crewWardrobeFor('captain') instead, since that's the only
 // place the wardrobe popup (shared with the Crew tab) actually writes
 // them; state.avatar.hair/hat/outfit are never set and would otherwise

@@ -4,23 +4,12 @@ function findLabel(list, key){
   return (list.find(o=>o.key===key)||{}).label || '—';
 }
 
+// Captain sheet › Character page.
 function renderAvatarTab(){
-  const main = document.getElementById('main');
+  const main = screenRoot();
   main.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'avatar-wrap character-frame custom-background';
-  wrap.appendChild(backToMainButton());
-
-  const head = document.createElement('div');
-  head.innerHTML = `<div class="hb-title">🏴‍☠️ Your Character</div>
-    <div class="hb-sub">Outfit your captain here. New weapons and wardrobe pieces show up as soon as you buy or unlock them, and you can come back and re-edit anytime.</div>`;
-  wrap.appendChild(head);
-
-  const divider = document.createElement('div');
-  divider.className = 'rope-divider';
-  divider.style.margin = '0 0 18px';
-  wrap.appendChild(divider);
-
   wrap.appendChild(renderCharacterEdit());
 
   main.appendChild(wrap);
@@ -32,16 +21,24 @@ function renderCharacterEdit(){
   wrap.appendChild(renderNameField("Captain's Name", state.playerName, 'Name your captain', (val)=>{ state.playerName = val; }));
 
   const frame = document.createElement('div');
-  frame.className = 'avatar-canvas-frame';
+  frame.className = 'avatar-canvas-frame editor-canvas-frame';
   const previewCanvas = document.createElement('canvas');
-  previewCanvas.className = 'avatar-canvas';
+  previewCanvas.className = 'avatar-canvas face-right';
   frame.appendChild(previewCanvas);
   wrap.appendChild(frame);
   drawAvatarOnCanvas(previewCanvas, captainAvatarChoices());
 
-  wrap.appendChild(buildSwatchRow('Body Type', AVATAR.builds, state.avatar.build, 'build', (key)=>{
-    state.avatar.build = key; renderAll();
-  }, captainAvatarChoices(), 'one-line'));
+  // state.avatar.build is `${sex}_${shape}`: Body Type picks the sex, Body Shape the shape.
+  const build = avatarBuild(state.avatar);
+  wrap.appendChild(buildArrowPicker('Body Type', AVATAR_SEXES.map(s=>({key:s.id, label:s.name})), build.sex, (sex)=>{
+    state.avatar.build = `${sex}_${build.type}`; renderAll();
+  }));
+  wrap.appendChild(buildArrowPicker('Body Shape', AVATAR_BODY_TYPES.map(t=>({key:t.id, label:t.name})), build.type, (type)=>{
+    state.avatar.build = `${build.sex}_${type}`; renderAll();
+  }));
+  wrap.appendChild(buildSwatchRow('Skin Tone', AVATAR.skins, state.avatar.skin, 'skin', (key)=>{
+    state.avatar.skin = key; renderAll();
+  }, captainAvatarChoices()));
   wrap.appendChild(renderHeightSlider(previewCanvas));
   wrap.appendChild(buildSpectrumSliderRow('Hair Color', state.avatar.hairColor, (val)=>{
     state.avatar.hairColor = val; renderAll();
@@ -52,12 +49,11 @@ function renderCharacterEdit(){
   customizeBtn.type = 'button';
   customizeBtn.className = 'spawn-btn sb-crew';
   customizeBtn.style.marginTop = '4px';
-  customizeBtn.textContent = '🎨 Customize Wardrobe (Hair, Hat, Outfit)';
-  customizeBtn.onclick = ()=> { state.crewCustomizeKey = 'captain'; renderAll(); };
+  customizeBtn.textContent = '🎨 Wardrobe: hair, hat, outfit';
+  customizeBtn.onclick = ()=> openWardrobe('captain');
   wrap.appendChild(customizeBtn);
 
   wrap.appendChild(renderCaptainStatsSection());
-  wrap.appendChild(renderAvatarAssetStatus());
 
   return wrap;
 }
@@ -82,7 +78,7 @@ function renderCaptainStatsSection(){
       <div class="character-stat-row"><span>Rank</span><span>${captainRank} Captain (Tier ${captainTier}/8) — merge Captain tiles to climb</span></div>
       <div class="character-stat-row"><span>Bounty</span><span>${fmt(state.bounty||0)}g — claim islands and win their boss fights to raise it</span></div>
       <div class="character-stat-row"><span>Combat Power</span><span>${state.combatPower||0} — cash in Legendary tiles on the Merge Deck; boosts fight damage</span></div>
-      <div class="character-stat-row"><span>Magic Fruit</span><span>${captainFruit ? `🍈 ${captainFruit.name} — ${fruitSubtitle(captainFruit)}` : 'None yet — offer a found fruit to yourself from the Crew tab'}</span></div>
+      <div class="character-stat-row"><span>Magic Fruit</span><span>${captainFruit ? `🍈 ${captainFruit.name} — ${fruitSubtitle(captainFruit)}` : 'None yet — offer a found fruit to yourself from Crew'}</span></div>
       ${captainFruit ? `<div class="character-stat-row"><span>Fruit Combat Bonus</span><span>+${fruitCombatStats(captainFruit).atk} ATK / +${fruitCombatStats(captainFruit).def} DEF / +${fruitCombatStats(captainFruit).hp} HP — ${fruitEffects(captainFruit).map(e=>e.label).join(', ')}</span></div>` : ''}
     </div>`;
   // Typed by the player, so set as plain text — never parsed as HTML.
@@ -102,22 +98,14 @@ function renderWeaponSection(){
   if(owned.length===0){
     const hint = document.createElement('div');
     hint.className = 'hint-chip';
-    hint.textContent = 'No weapons yet — the Shop tab restocks daily.';
+    hint.textContent = 'No weapons yet — the Port restocks daily (tap your gold).';
     section.appendChild(hint);
     return section;
   }
 
-  const row = document.createElement('div');
-  row.className = 'avatar-swatch-row';
-  owned.forEach(w=>{
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'avatar-swatch' + (state.avatar.weapon===w.key ? ' selected':'');
-    btn.innerHTML = `<span class="class-icon card">⚔</span><span class="avatar-swatch-label">${w.label}</span>`;
-    btn.onclick = ()=>{ state.avatar.weapon = w.key; renderAll(); };
-    row.appendChild(btn);
-  });
-  section.appendChild(row);
+  const picker = buildArrowPicker('Weapon', owned, state.avatar.weapon, (key)=>{ state.avatar.weapon = key; renderAll(); });
+  picker.querySelector('.avatar-section-title').remove(); // this section already has its title
+  section.appendChild(picker);
   return section;
 }
 
@@ -149,25 +137,6 @@ function renderHeightSlider(previewCanvas){
   row.appendChild(slider);
   section.appendChild(row);
   return section;
-}
-
-function renderAvatarAssetStatus(){
-  const files = allAvatarFiles();
-  const loaded = files.filter(f=> getAvatarAsset(f).status==='loaded').length;
-  const wrap = document.createElement('div');
-  wrap.innerHTML = `<div class="hb-title">Art Files</div>
-    <div class="hb-sub">${loaded} of ${files.length} found in assets/avatar/. Drop PNGs in that folder (see README.txt there) and refresh this page.</div>`;
-  const list = document.createElement('div');
-  list.className = 'avatar-asset-list';
-  files.forEach(f=>{
-    const status = getAvatarAsset(f).status;
-    const chip = document.createElement('span');
-    chip.className = 'avatar-asset-chip ' + status;
-    chip.textContent = (status==='loaded' ? '✓ ' : status==='missing' ? '✗ ' : '… ') + f;
-    list.appendChild(chip);
-  });
-  wrap.appendChild(list);
-  return wrap;
 }
 
 // Hair Color's slider — one 0-100 control sweeping white -> the full
@@ -210,16 +179,13 @@ function buildSpectrumSliderRow(title, value, onChange){
   return section;
 }
 
-// `baseChoices` is whichever full avatar-choices object the swatch
-// thumbnails should composite over — defaults to the player's own avatar,
-// but the Crew tab's per-member customizer (see render-crew-ship.js)
-// passes that crew member's own build/skin/hair/hat/outfit instead, so
-// the same unlocked-only picker works for anyone, not just the player.
-// `rowClass` is an optional extra class on the row itself — see
-// '.avatar-swatch-row.one-line' (styles.css), used for Body Type so all 8
-// options stay on one line instead of wrapping.
-function buildSwatchRow(title, options, selectedKey, category, onSelect, baseChoices, rowClass){
-  const base = baseChoices || state.avatar;
+// One option at a time, with ◀ ▶ arrows to step through the choices
+// (wrapping at the ends). `items` are {key, label}; picking calls
+// onSelect(key). `preview(item)`, if given, draws that item into a small
+// canvas inside the picker (used where the big preview isn't visible).
+// `lockedHints` lists what the options not offered yet need, so the
+// player can see more is coming.
+function buildArrowPicker(title, items, selectedKey, onSelect, {preview=null, lockedHints=[]}={}){
   const section = document.createElement('div');
   section.className = 'avatar-section';
   const label = document.createElement('div');
@@ -227,31 +193,63 @@ function buildSwatchRow(title, options, selectedKey, category, onSelect, baseCho
   label.textContent = title;
   section.appendChild(label);
 
+  const n = items.length;
+  let idx = items.findIndex(o=>o.key===selectedKey);
+  if(idx<0) idx = 0;
   const row = document.createElement('div');
-  row.className = 'avatar-swatch-row' + (rowClass ? ' '+rowClass : '');
-  options.forEach(opt=>{
-    const unlocked = isAvatarOptionUnlocked(opt, category);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'avatar-swatch' + (opt.key===selectedKey ? ' selected':'') + (unlocked ? '' : ' locked');
-
+  row.className = 'avatar-picker';
+  const arrow = (glyph, dir)=>{
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'avatar-picker-arrow';
+    b.textContent = glyph;
+    b.setAttribute('aria-label', `${dir<0 ? 'Previous' : 'Next'} ${title}`);
+    b.disabled = n<2;
+    b.onclick = ()=> onSelect(items[(idx + dir + n) % n].key);
+    return b;
+  };
+  const center = document.createElement('div');
+  center.className = 'avatar-picker-center';
+  if(preview && n){
     const thumb = document.createElement('canvas');
     thumb.className = 'avatar-thumb';
-    btn.appendChild(thumb);
-    const choices = { ...base, [category]: opt.key };
-    drawAvatarOnCanvas(thumb, choices);
-
-    const lbl = document.createElement('span');
-    lbl.className = 'avatar-swatch-label';
-    lbl.textContent = unlocked ? opt.label : `🔒 ${opt.unlock.hint}`;
-    btn.appendChild(lbl);
-
-    btn.onclick = unlocked
-      ? (()=> onSelect(opt.key))
-      : (()=> toast(`Locked — ${opt.unlock.hint}`));
-    row.appendChild(btn);
-  });
+    preview(items[idx], thumb);
+    center.appendChild(thumb);
+  }
+  const name = document.createElement('span');
+  name.className = 'avatar-picker-label';
+  name.textContent = n ? items[idx].label : 'None available';
+  center.appendChild(name);
+  const count = document.createElement('span');
+  count.className = 'avatar-picker-count';
+  count.textContent = n ? `${idx+1} of ${n}` : '';
+  center.appendChild(count);
+  row.append(arrow('◀', -1), center, arrow('▶', 1));
   section.appendChild(row);
+
+  const hints = [...new Set(lockedHints)];
+  if(lockedHints.length){
+    const lock = document.createElement('div');
+    lock.className = 'avatar-picker-locked';
+    lock.textContent = `🔒 ${lockedHints.length} more to unlock`;
+    lock.title = hints.join('\n');
+    section.appendChild(lock);
+  }
   return section;
 }
 
+// The avatar option pickers (Body Type, Skin Tone, Hair, Hat, Outfit).
+// Only unlocked options are offered; locked ones are counted with their
+// hints. `baseChoices` is the full avatar-choices object to preview over —
+// the player's own by default, or a crew member's (see
+// render-crew-ship.js). With {preview:true} the picker shows a small
+// preview of the current choice.
+function buildSwatchRow(title, options, selectedKey, category, onSelect, baseChoices, {preview=false}={}){
+  const base = baseChoices || state.avatar;
+  const unlocked = options.filter(o=>isAvatarOptionUnlocked(o, category));
+  const locked = options.filter(o=>!isAvatarOptionUnlocked(o, category));
+  return buildArrowPicker(title, unlocked, selectedKey, onSelect, {
+    lockedHints: locked.map(o=>o.unlock.hint),
+    preview: preview ? (opt, canvas)=> drawAvatarOnCanvas(canvas, { ...base, [category]: opt.key }) : null,
+  });
+}

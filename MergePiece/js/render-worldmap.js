@@ -2,7 +2,7 @@ function renderWaypointChoicePanel(){
   const { event } = state.worldMap.activeWaypoint;
   const wrap = document.createElement('div');
   wrap.className = 'waypoint-choice-panel';
-  wrap.innerHTML = `<div class="hb-title" style="font-size:15px;">${event.icon} ${event.text}</div>
+  wrap.innerHTML = `<div class="hb-title" style="font-size:16px;">${event.icon} ${event.text}</div>
     <div class="hb-sub">What do you do?</div>`;
   const row = document.createElement('div');
   row.className = 'waypoint-choice-row';
@@ -37,7 +37,7 @@ function renderArrivalPopup(){
   const allyLine = island.hasBoss && island.ally
     ? `<div class="hint-row"><span class="hint-chip">🧑‍🤝‍🧑 Word is a ${island.ally.roleLabel.toLowerCase()} named ${island.ally.name} is caught up in whatever's going on here — help the island and they may fight at your side.</span></div>`
     : '';
-  wrap.innerHTML = `<div class="hb-title" style="font-size:15px;">🏝️ ${island.name}</div>
+  wrap.innerHTML = `<div class="hb-title" style="font-size:16px;">🏝️ ${island.name}</div>
     <div class="hb-sub">Rumored to be here, once the island's helped out: ${lootList}.</div>
     ${allyLine}`;
   const btn = document.createElement('button');
@@ -49,12 +49,64 @@ function renderArrivalPopup(){
   return wrap;
 }
 
+// Island sheet (screen-flow.md 2.2): opened by tapping an island on the
+// map or the Deck's Orders ribbon. The arrival notice and an at-sea event
+// show at its top, since exploring starts from here.
+function openIsland(islandId){
+  const island = findIslandById(islandId);
+  if(!island) return;
+  state.worldMap.selectedIslandId = island.id;
+  if(state.worldMap.visited[island.id] && !island.shop) state.worldMap.lastVisitedIslandId = island.id;
+  state.place = 'sea';
+  state.seaView = 'map';
+  state.sheets = ['island'];
+  renderAll();
+  scrollScreenTop();
+}
+
+function renderIslandSheet(){
+  const main = screenRoot();
+  main.innerHTML = '';
+  const island = findIslandById(state.worldMap.selectedIslandId);
+  if(!island) return;
+  const section = WORLD_MAP.sections[sectionIndexOf(island)];
+  if(state.worldMap.activeWaypoint) main.appendChild(renderWaypointChoicePanel());
+  if(state.worldMap.arrivalPopup) main.appendChild(renderArrivalPopup());
+  main.appendChild(renderIslandDetail(section, island));
+}
+
+// Sea place: the map, or the Home Island base opened from Home Port.
+function renderSea(){
+  if(state.seaView==='homeisland') renderHomeIsland();
+  else renderWorldMapTab();
+}
+
+// Home Port's two doors, shown above the map and in its island detail.
+function renderHomePortActions(){
+  const row = document.createElement('div');
+  row.className = 'home-port-row';
+  row.innerHTML = '<span class="home-port-label">🏠 Home Port</span>';
+  const port = document.createElement('button');
+  port.type = 'button';
+  port.className = 'install-btn';
+  port.textContent = '🛒 Port';
+  port.onclick = ()=> openSheet('port');
+  const home = document.createElement('button');
+  home.type = 'button';
+  home.className = 'install-btn';
+  home.textContent = '🏝️ Home Island';
+  home.onclick = ()=>{ state.seaView = 'homeisland'; renderAll(); scrollScreenTop(); };
+  row.appendChild(port);
+  row.appendChild(home);
+  return row;
+}
+
 function renderWorldMapTab(){
-  const main = document.getElementById('main');
+  const main = screenRoot();
   main.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'homebase-wrap worldmap-ocean';
-  wrap.appendChild(backToMainButton());
+  wrap.appendChild(renderHomePortActions());
 
   if(state.worldMap.arrivalPopup){
     wrap.appendChild(renderArrivalPopup());
@@ -78,18 +130,14 @@ function renderWorldMapTab(){
 
     const sHead = document.createElement('div');
     sHead.innerHTML = unlocked
-      ? `<div class="hb-title" style="font-size:15px;">${section.label}</div>
+      ? `<div class="hb-title" style="font-size:16px;">${section.label}</div>
          <div class="hb-sub">${section.flavor} (${visitedCount}/${section.islands.length} explored)</div>`
-      : `<div class="hb-title" style="font-size:15px;">🔒 ${section.label}</div>
+      : `<div class="hb-title" style="font-size:16px;">🔒 ${section.label}</div>
          <div class="hb-sub">Clear the previous section's boss island to chart this stretch of sea.</div>`;
     sectionWrap.appendChild(sHead);
 
     if(unlocked){
       sectionWrap.appendChild(renderSectionGraph(section));
-      const selected = state.worldMap.selectedIslandId && section.islands.find(i=>i.id===state.worldMap.selectedIslandId);
-      if(selected){
-        sectionWrap.appendChild(renderIslandDetail(section, selected));
-      }
     }
 
     wrap.appendChild(sectionWrap);
@@ -186,11 +234,7 @@ function renderSectionGraph(section){
     node.title = island.shop
       ? `${island.name} — Trading Post\nSell loot here anytime once discovered.`
       : `${island.name}\nItems: ${(island.items||[]).join(', ')}\nEnemies: ${(island.enemies||[]).join(', ')}`;
-    if(available) node.onclick = ()=> {
-      state.worldMap.selectedIslandId = island.id;
-      if(state.worldMap.visited[island.id] && !island.shop) state.worldMap.lastVisitedIslandId = island.id;
-      renderAll();
-    };
+    if(available) node.onclick = ()=> openIsland(island.id);
     graph.appendChild(node);
   });
 
@@ -242,7 +286,7 @@ function renderIslandDetail(section, island){
   wrap.innerHTML = `
     ${islandSceneHtml(section, island)}
     <div class="island-detail-info">
-      <div class="hb-title" style="font-size:15px;">${island.name}${island.boss?' ⚔ Section Boss':''}${island.shop?' 🛒 Trading Post':''}</div>
+      <div class="hb-title" style="font-size:16px;">${island.name}${island.boss?' ⚔ Section Boss':''}${island.shop?' 🛒 Trading Post':''}</div>
       <div class="hb-sub">${visited ? 'Explored.' : 'Not yet explored.'}</div>
       ${island.shop ? '' : `<div class="hint-row"><span class="hint-chip">Items: ${(island.items||[]).join(', ')}</span></div>
       <div class="hint-row"><span class="hint-chip">Enemies: ${(island.enemies||[]).join(', ')}</span></div>
@@ -258,12 +302,8 @@ function renderIslandDetail(section, island){
     exploreBtn.onclick = ()=> visitIsland(section, island);
     actions.appendChild(exploreBtn);
   }
-  const closeBtn = document.createElement('button');
-  closeBtn.className = 'install-btn';
-  closeBtn.textContent = 'Close';
-  closeBtn.onclick = ()=> { state.worldMap.selectedIslandId = null; renderAll(); };
-  actions.appendChild(closeBtn);
-  wrap.appendChild(actions);
+  if(island.layer===0) wrap.appendChild(renderHomePortActions());
+  if(actions.children.length) wrap.appendChild(actions);
 
   if(visited && !island.shop && island.orders.length>0){
     wrap.appendChild(renderIslandOrders(island));
@@ -283,7 +323,7 @@ function renderIslandOrders(island){
 
   const head = document.createElement('div');
   head.innerHTML = `<div class="avatar-section-title">📋 Orders from the Locals</div>
-    <div class="hb-sub">${earned} / ${island.pointsRequired} points to open the way onward — ${fulfilledCount}/${island.orders.length} orders filled. Fulfill orders using Supplies stored in the ship's hold (Ship tab).</div>`;
+    <div class="hb-sub">${earned} / ${island.pointsRequired} points to open the way onward — ${fulfilledCount}/${island.orders.length} orders filled. Fill orders with Supplies from the ship's hold: tap a Supplies piece on the Deck, then Stow in hold.</div>`;
   wrap.appendChild(head);
 
   const barWrap = document.createElement('div');
@@ -467,21 +507,16 @@ function renderIslandBossFight(island){
 
 function renderAll(){
   renderHeader();
-  renderTabs();
-  const renderers = {
-    avatar: renderAvatarTab,
-    merge: renderMergeBoard,
-    crew: renderCrew,
-    ship: renderShip,
-    worldmap: renderWorldMapTab,
-    shop: renderShopTab,
-    logbook: renderLogbookTab,
-    fleet: renderFleet,
-    homeisland: renderHomeIsland,
-    galley: renderGalley,
-    info: renderInfoTab,
-  };
-  (renderers[state.activeTab] || renderMergeBoard)();
-  renderCustomizeModal();
+  const sheet = topSheet();
+  const main = document.getElementById('main');
+  main.hidden = !!sheet;
+  if(!sheet){
+    const places = { deck: renderMergeBoard, sea: renderSea, crew: renderCrew, ship: renderShip };
+    renderInto(main, places[state.place] || renderMergeBoard);
+  }
+  renderSheet();
+  renderBottomNav();
+  syncNav();
+  scheduleSave();
 }
 

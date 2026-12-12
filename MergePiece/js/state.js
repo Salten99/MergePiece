@@ -1,4 +1,16 @@
 /* ---------------- State ---------------- */
+// A fresh game starts with two matching pairs on the board, so the first
+// thing a new player can do is merge (screen-flow.md section 8).
+function starterBoard(){
+  const board = Array(GRID_SIZE).fill(null);
+  const supplies = TRACKS.supplies.classes[0].key;
+  board[64] = {id:1, track:'crew', classKey:'captain', tier:1};
+  board[67] = {id:2, track:'crew', classKey:'captain', tier:1};
+  board[76] = {id:3, track:'supplies', classKey:supplies, tier:1};
+  board[79] = {id:4, track:'supplies', classKey:supplies, tier:1};
+  return board;
+}
+
 let state = {
   gold: 60,
   renown: 0,
@@ -6,11 +18,22 @@ let state = {
   combatPower: 0, // permanent — banked by cashing in Legendary tiles; a flat bonus added to party damage in island boss fights (see combat-data.js)
   bounty: 0, // permanent — earned by claiming islands (winning their boss fight) and waypoint feats; drives bountyLevel()
   islandsReady: 0,
-  activeTab: 'avatar', // Character tab — shown first on a fresh start, always reachable afterward to re-edit
+  // Navigation (docs/screen-flow.md). place is one of the 4 bottom-nav
+  // places; sheets is the stack of open sheets (top = last). A fresh game
+  // opens the Captain sheet so the player makes their character first.
+  place: 'deck',
+  sheets: ['captain'],
+  seaView: 'map', // 'map' or 'homeisland'
+  captainSection: 'character', // 'character'|'logbook'|'info'|'settings'
+  selectedTile: null, // board index whose details show in the Deck's tile info strip
+  shopSeenSeed: null, // dailySeed() of the last Port visit — drives the gold chip's restock dot
+  seenCurrency: {}, // currency key -> true once it has ever been above 0 (HUD shows it from then on)
+  tipStep: 0, // first-run tips: 0 merge, 1 spawn, 2 open the Sea, 3 done (see renderTip in render-merge.js)
+  wardrobeSeen: null, // how many wardrobe pieces were unlocked when the Wardrobe was last opened; more now = portrait badge
   playerName: '', // the player's own name — they're the Captain
   crewName: '', // name of the player's whole crew
   shipName: '', // name of the ship currently under construction; seeds the Fleet entry once launched
-  avatar: { build:'type1', hair:'crop', hat:'bandana', outfit:'vest', heightScale:1, weapon:null, hairColor:null, eyeColor:null }, // starter pieces only. build is one of AVATAR.builds (Body Type 1-8, see avatar-data.js) — no separate skin tone, each body type's art carries its own fixed tone. hairColor/eyeColor are hue-rotate degrees (0-360) or null for the art's original baked-in color — see recolorFilter() in avatar-data.js
+  avatar: { build:'male_standard', skin:'tone1', heightScale:1, weapon:null, hairColor:null }, // build is one of AVATAR.builds (sex x body type), skin one of AVATAR.skins; hairColor is the 0-100 Hair Color slider or null for the hair's own colour — see avatar-data.js. Hair/hat/outfit live in crewWardrobe.captain
   ownedWeapons: {}, // weaponKey -> true, bought from the Shop
   purchasedWardrobe: { hair:{}, hat:{}, outfit:{} }, // category -> optKey -> true, bought early from the Shop
   // roleKey -> {hair, hat, outfit} — every crew member (captain included)
@@ -21,12 +44,12 @@ let state = {
   crewWardrobe: {},
   crewCustomizeKey: null, // roleKey whose wardrobe popup is open (Crew tab or Character tab), or null
   wardrobeSubcategory: null, // 'hair'|'hat'|'outfit'|'weapon'|null — which slot's own picker popup is open, nested on top of the wardrobe popup above
-  shipSubTab: 'parts', // 'parts' or 'flag' — which half of the Ship screen is showing
+  shipSubTab: 'parts', // 'parts'|'flag'|'hold'|'fleet' — which section of the Ship place is showing
   ownedShipTrim: {}, // trimKey -> true, bought from the Shop
   shipTrim: null, // currently applied hull trim color, or null for none
   flag: Array(FLAG_W*FLAG_H).fill(null), // row-major, index = row*FLAG_W+col, value = hex color or null
   flagCurrentColor: '#1A1512',
-  board: Array(GRID_SIZE).fill(null), // single shared board: {id, track, classKey, tier}
+  board: starterBoard(), // single shared board: {id, track, classKey, tier}
   // permanent "best rank ever reached" per class. Crew's `captain` role is
   // the player themselves (see playerName) rather than an NPC to recruit,
   // so it starts already at Novice — every other crew role starts
@@ -86,29 +109,54 @@ let state = {
   powerUps: { autoMerge:0, doubleMerge:0 }, // charges earned from waypoint choices, spent on the Merge Deck
 };
 
-let itemId = 0;
+let itemId = 4; // the 4 starter tiles use ids 1-4
 
 // Snapshot of a fresh game, taken before any save is loaded — loadGame()
 // fills in from here whatever an older save is missing.
 const DEFAULT_STATE_JSON = JSON.stringify(state);
 
 /* ---------------- Save / Load ---------------- */
-// Manual save (Save button in the header) rather than autosave — the
-// whole `state` object is JSON-safe as-is (plain objects/arrays/
-// primitives throughout), so it's saved wholesale rather than field by
-// field. `itemId` travels alongside it so ids assigned after a reload
+// Autosave: renderAll() calls scheduleSave() after every change, and the
+// page saves at once when it's hidden or closed (phones kill background
+// tabs). The whole `state` object is JSON-safe as-is, so it's saved
+// wholesale. `itemId` travels alongside it so ids assigned after a reload
 // never collide with ids already sitting in saved arrays (inventory,
 // fleet, recruitCandidates, board).
 const SAVE_KEY = 'mergepiece_save_v1';
+let autosaveEnabled = false; // switched on by init.js, so tests.html never writes over a real save
+let saveTimer = null;
+let lastSavedAt = null;
 
-function saveGame(){
+function writeSave(){
+  clearTimeout(saveTimer);
   try{
     localStorage.setItem(SAVE_KEY, JSON.stringify({ state, itemId }));
-    toast('Game saved!');
   } catch(e){
-    toast('Could not save — your browser may be blocking local storage.');
+    return false;
   }
+  lastSavedAt = new Date();
+  const cue = document.getElementById('savedCue');
+  if(cue){
+    cue.classList.add('show');
+    clearTimeout(writeSave._cue);
+    writeSave._cue = setTimeout(()=>cue.classList.remove('show'), 1200);
+  }
+  return true;
 }
+
+function scheduleSave(){
+  if(!autosaveEnabled) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeSave, 1000);
+}
+
+function saveGame(){
+  toast(writeSave() ? 'Game saved!' : 'Could not save — your browser may be blocking local storage.');
+}
+
+function saveNowIfEnabled(){ if(autosaveEnabled) writeSave(); }
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') saveNowIfEnabled(); });
+window.addEventListener('pagehide', saveNowIfEnabled);
 
 // Saved values win; any field the save lacks (top level, or one level into
 // the nested objects below) comes from a fresh game. So a field added in a
@@ -120,11 +168,38 @@ function mergeSaveIntoDefaults(savedState){
   const s = { ...fresh, ...savedState };
   NESTED_STATE_KEYS.forEach(k=>{ s[k] = { ...fresh[k], ...(savedState[k]||{}) }; });
   // Real migrations — these change data, not just fill in gaps.
-  if(!AVATAR.builds.find(b=>b.key===s.avatar.build)) s.avatar.build = 'type1'; // saves from before the Body Type art rework (old keys: slight/lean/sturdy/broad)
-  delete s.avatar.skin; // Skin Tone picker removed — body art now carries its own fixed tone
+  // Avatar moved to the GandalfHardcore layers: old body, hair and hat keys no longer exist.
+  if(!AVATAR.builds.find(b=>b.key===s.avatar.build)) s.avatar.build = fresh.avatar.build;
+  if(!AVATAR.skins.find(k=>k.key===s.avatar.skin)) s.avatar.skin = fresh.avatar.skin;
+  delete s.avatar.eyeColor; delete s.avatar.hair; delete s.avatar.hat; delete s.avatar.outfit;
+  Object.values(s.crewWardrobe||{}).forEach(w=>{
+    if(!AVATAR.hair.find(o=>o.key===w.hair)) w.hair = CREW_STARTER_WARDROBE.hair;
+    if(!AVATAR.hats.find(o=>o.key===w.hat)) w.hat = CREW_STARTER_WARDROBE.hat;
+    if(!AVATAR.outfits.find(o=>o.key===w.outfit)) w.outfit = CREW_STARTER_WARDROBE.outfit;
+  });
   delete s.selected; // click-to-select merging replaced by drag-and-drop
   s.worldMap.visited = { ...s.worldMap.visited, sr_home: true }; // saves from before Home Port existed
   if(!s.worldMap.lastVisitedIslandId) s.worldMap.lastVisitedIslandId = 'sr_home';
+  // Navigation moved from 11 tabs to 4 places plus sheets (docs/screen-flow.md).
+  // Sheets reopen only when migrating an old tab; otherwise a load starts on the place itself.
+  s.sheets = [];
+  if(s.activeTab){
+    const old = {
+      merge:['deck'], worldmap:['sea'], crew:['crew'], ship:['ship'],
+      avatar:['deck','captain','character'], logbook:['deck','captain','logbook'], info:['deck','captain','info'],
+      shop:['deck','port'], fleet:['ship'], homeisland:['sea'], galley:['sea'],
+    }[s.activeTab] || ['deck'];
+    s.place = old[0];
+    if(old[1]) s.sheets = [old[1]];
+    if(old[2]) s.captainSection = old[2];
+    if(s.activeTab==='fleet') s.shipSubTab = 'fleet';
+  }
+  delete s.activeTab;
+  if(savedState.tipStep===undefined) s.tipStep = 3; // players from before the tips already know the ropes
+  if(!PLACE_KEYS.includes(s.place)) s.place = 'deck';
+  if(s.shipSubTab==='supplies') s.shipSubTab = 'hold';
+  s.seaView = 'map';
+  s.selectedTile = null;
   return s;
 }
 

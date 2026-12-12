@@ -558,7 +558,7 @@ function recruitCandidate(candidateId){
   if(candidate.weaponKey){
     addFoundWeapon(candidate.roleKey, candidate.weaponKey, candidate.weaponTier);
     const label = WEAPON_POOL.find(w=>w.key===candidate.weaponKey).label;
-    weaponNote = ` They're carrying a ${label} +${candidate.weaponTier} — see it on the Crew tab.`;
+    weaponNote = ` They're carrying a ${label} +${candidate.weaponTier} — see it on Crew.`;
   }
 
   let fruitNote = '';
@@ -718,7 +718,7 @@ function completeIslandVisit(section, island){
     if(fruit){
       state.fruitsFound[fruit.key] = true;
       state.unclaimedFruitIds.push(fruit.key);
-      msg += ` A Magic Fruit turns up in the haul — the ${fruit.name} (${fruitSubtitle(fruit)}): ${fruit.power} Still uneaten — offer it to a crew member from the Crew tab.`;
+      msg += ` A Magic Fruit turns up in the haul — the ${fruit.name} (${fruitSubtitle(fruit)}): ${fruit.power} Still uneaten — offer it to a crew member from Crew.`;
     }
   }
 

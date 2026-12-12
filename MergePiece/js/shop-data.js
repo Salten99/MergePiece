@@ -15,17 +15,17 @@
    meeting its normal progression hint). Power-Ups and Ship
    Cosmetics are always available, not part of the daily rotation.
    ============================================================ */
-// `file` names the layer drawn on the avatar canvas once a weapon is
-// equipped — see assets/avatar/README.txt. No combat math behind these
+// The art drawn in the hand once a weapon is equipped comes from
+// WEAPON_HAND_ITEM in avatar-data.js. No combat math behind these
 // yet (that system's still being designed); for now they're an equip-only
 // cosmetic, same as wardrobe pieces.
 const WEAPON_POOL = [
-  {key:'rusty_cutlass', label:'Rusty Cutlass', price:40, flavor:"Better than a sharp stick.", file:'weapon_rusty_cutlass.png'},
-  {key:'flintlock', label:'Flintlock Pistol', price:55, flavor:'One shot. Make it count.', file:'weapon_flintlock.png'},
-  {key:'boarding_axe', label:'Boarding Axe', price:50, flavor:'Good for doors. And other things.', file:'weapon_boarding_axe.png'},
-  {key:'marlinspike', label:'Marlinspike', price:35, flavor:"A sailor's tool, in a pinch.", file:'weapon_marlinspike.png'},
-  {key:'belaying_pin', label:'Belaying Pin', price:30, flavor:'Blunt, reliable, deniable.', file:'weapon_belaying_pin.png'},
-  {key:'dueling_rapier', label:'Dueling Rapier', price:65, flavor:'Fancy. Fast. Fragile.', file:'weapon_dueling_rapier.png'},
+  {key:'rusty_cutlass', label:'Rusty Cutlass', price:40, flavor:"Better than a sharp stick."},
+  {key:'flintlock', label:'Flintlock Pistol', price:55, flavor:'One shot. Make it count.'},
+  {key:'boarding_axe', label:'Boarding Axe', price:50, flavor:'Good for doors. And other things.'},
+  {key:'marlinspike', label:'Marlinspike', price:35, flavor:"A sailor's tool, in a pinch."},
+  {key:'belaying_pin', label:'Belaying Pin', price:30, flavor:'Blunt, reliable, deniable.'},
+  {key:'dueling_rapier', label:'Dueling Rapier', price:65, flavor:'Fancy. Fast. Fragile.'},
 ];
 
 // Buyable charges for the Merge Deck's power-ups — the same
@@ -73,7 +73,7 @@ function buyWeapon(weaponKey){
   state.gold -= weapon.price;
   state.ownedWeapons[weaponKey] = true;
   if(!state.avatar.weapon) state.avatar.weapon = weaponKey;
-  toast(`Bought ${weapon.label}! Equip it from the Character tab.`);
+  toast(`Bought ${weapon.label}! Equip it from your Captain sheet.`);
   renderAll();
 }
 
@@ -81,7 +81,7 @@ function buyWardrobeItem(category, optKey, price){
   if(state.gold < price){ toast('Not enough Gold.'); return; }
   state.gold -= price;
   state.purchasedWardrobe[category][optKey] = true;
-  toast(`Purchased! Unlocked on the Character tab.`);
+  toast(`Purchased! Unlocked in the Wardrobe.`);
   renderAll();
 }
 
@@ -101,7 +101,7 @@ function buyShipTrim(trimKey){
   state.gold -= trim.price;
   state.ownedShipTrim[trimKey] = true;
   if(!state.shipTrim) state.shipTrim = trimKey;
-  toast(`Bought ${trim.label}! Pick it on the Ship tab.`);
+  toast(`Bought ${trim.label}! Pick it on Ship.`);
   renderAll();
 }
 

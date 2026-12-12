@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merge Piece game-dev council, 11 Dec 2026</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f1,#16130f);--card:light-dark(#fff,#211c17);--ink:light-dark(#1d1a16,#ece6dc);--mute:light-dark(#625a50,#a99f92);--line:light-dark(#e2dcd2,#3a322a);--acc:light-dark(#0d6b73,#5cc2c9);
+--c1:light-dark(#b23a3a,#e6837f);--c2:light-dark(#2d5fa8,#86aef0);--c3:light-dark(#7a4bb0,#c2a1ec);--c4:light-dark(#8a6a12,#e3c35d);--c5:light-dark(#2f7d4f,#7fd0a0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:32px 18px 60px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 10px}
+h2{font-size:22px;line-height:1.25;margin:36px 0 12px}
+h3{font-size:17px;margin:20px 0 6px}
+p,li{max-width:70ch}.mute{color:var(--mute)}
+.q{border-left:4px solid var(--acc);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0}
+.verdict{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 22px 18px;margin-top:22px}
+.first{border:2px solid var(--acc);border-radius:10px;padding:12px 16px;margin-top:10px}
+.first b{color:var(--acc)}
+.grid{display:grid;gap:8px}
+.pos{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:10px 12px}
+.pos .who{font-weight:700;color:var(--c)}.pos .votes{font-size:13px;color:var(--mute);text-align:right}
+@media(max-width:600px){.pos{grid-template-columns:minmax(0,1fr)}.pos .votes{text-align:left}}
+.spec{position:relative;height:150px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:12px 0}
+.spec .axis{position:absolute;left:16px;right:16px;top:50%;border-top:2px dashed var(--line)}
+.spec .end{position:absolute;bottom:8px;font-size:13px;color:var(--mute)}
+.dot{position:absolute;transform:translateX(-50%);font-size:13px;font-weight:700;color:var(--c);text-align:center;white-space:nowrap}
+.dot i{display:block;width:14px;height:14px;border-radius:50%;background:var(--c);margin:3px auto}
+.chk{width:100%}.chk td,.chk th{text-align:center}.chk td:first-child,.chk th:first-child{text-align:left}
+.tally{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.bar{display:flex;align-items:center;gap:8px;font-size:14px;margin:4px 0}
+.bar span{display:block;height:12px;border-radius:6px;background:var(--acc)}
+.bar.bs span{background:var(--c1)}
+@media(max-width:600px){.tally{grid-template-columns:minmax(0,1fr)}}
+details{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c,var(--acc));border-radius:8px;margin:10px 0;padding:0 14px}
+summary{cursor:pointer;padding:12px 0;font-weight:700;min-height:44px}
+summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+details[open]{padding-bottom:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.tw{overflow-x:auto}
+footer{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-size:14px;color:var(--mute)}
+</style></head><body><main>
+
+<p class="mute">LLM Council · game design and production · 11 December 2026</p>
+<h1>Merge Piece: prove the loop before anything else</h1>
+<div class="q"><b>Question:</b> “Run through a game dev council with relevant skills applied.” Because no specific question was given, the council took it to mean: where does the game stand, what's most at risk, and what should the next phase be? The layout council from this morning already covered screens and navigation.</div>
+
+<div class="verdict">
+<h2>Chairman's verdict</h2>
+<p><b>Validate on web, ship on Godot, and leave Godot alone until the merge-and-order loop passes a written test.</b> All five advisors found the same core problem: nobody has played this game end to end, and the last two days built tools around the game rather than the game itself.</p>
+
+<h3>Where the council agrees</h3>
+<ul>
+<li><b>The core loop has never been tested.</b> All five advisors said this.</li>
+<li><b>Freeze work on tools and character art.</b> No new editors, warp maps or body types until a character appears in a playable screen.</li>
+<li><b>Work in one build, not two.</b></li>
+<li><b>Build the Deck from <code>screen-flow.md</code> first,</b> at 360×640 with the 24×24 icons. Characters aren't on the Deck, so they can wait.</li>
+<li><b>Keep the extras hidden.</b> Fleet, Galley and Home Island stay out of sight, and four of the five currencies need to prove they're worth keeping.</li>
+<li><b>Commit the uncommitted work first.</b></li>
+</ul>
+
+<h3>Where the council clashes</h3>
+<ul>
+<li><b>Which build to use.</b>
+  <ul>
+  <li>The Executor says Godot now: the target is a phone, Android export works, and headless tests can guard the economy.</li>
+  <li>The Expansionist and First Principles say web now: it already has drag, it iterates fastest, and a link reaches players.</li>
+  <li>The Contrarian splits it: test on web, ship on Godot.</li>
+  </ul>
+  Both sides are right for different phases. Web is cheaper for finding out whether the loop works. Godot is cheaper for shipping to a phone.</li>
+<li><b>What the boss fight is.</b> The Expansionist sees it as the game's one distinctive moment and wants it juiced. The Contrarian and First Principles call a 3-round auto-resolved stat check “a progress bar.” Both views can hold if the order is right: first decide whether the fight needs a player choice, then make it look good.</li>
+</ul>
+
+<h3>Blind spots the council caught</h3>
+<ul>
+<li><b>“Fun” has no pass line.</b> If no numbers are written down before playing, the test can't fail, so it tells you nothing.</li>
+<li><b>Playing it yourself isn't a playtest.</b> You need outside players on a real phone, because thumb reach and drag precision don't show up on a desktop.</li>
+<li><b>The Godot port switched merging from drag to tap-to-select.</b> That weakens the genre's one verb, and nobody chose it on purpose.</li>
+<li><b>Godot's display settings don't fit the new grid.</b> The project is set to 1080×1920 with <code>canvas_items</code> stretch and no nearest filter. I checked <code>project.godot</code> and confirmed it. Fix this first when the port resumes.</li>
+<li><b>Retention and business model.</b> Nobody asked what brings a player back on day 2. Five currencies only make sense if they serve a way to earn money.</li>
+<li><b>There's no time-box or kill criterion</b> for the whole project, and the git-ignored vendor art has no backup.</li>
+</ul>
+
+<h3>The recommendation</h3>
+<p>This sides with the Contrarian and First Principles over the Executor on timing, but not on where the game ships. The web build already has drag-to-merge, moving it to 360×640 is mostly CSS, and it runs on your own phone from a local URL. Godot stays the shipping engine. Once the loop passes, port it once from the spec, starting with the Executor's display fix and a headless test of the loop.</p>
+<ol>
+<li>Commit everything to set a baseline.</li>
+<li>On web, build only the Deck and Orders at 360×640, with the 24×24 icons and drag.</li>
+<li>Keep one island and one boss. Hide everything else and show only gold.</li>
+<li><b>Write the pass line before you play.</b> For example:
+  <ul>
+  <li>An order gets filled every 1 to 3 minutes or so.</li>
+  <li>The board jams no more than twice in 30 minutes.</li>
+  <li>You still want to keep playing at minute 30.</li>
+  <li>Three outside players reach the first boss on a phone without help.</li>
+  </ul></li>
+<li>If it fails, fix order pacing, not art. If it passes, decide whether the boss needs a player choice. Then add game feel (hit-stop, shake, fruit effects), and then port.</li>
+</ol>
+<p>Time-box this at <b>two weeks</b>. If the loop can't pass by then, the scope is the problem, and that's the moment to cut the game down.</p>
+
+<div class="first"><b>The one thing to do first:</b> get the web Deck running at 360×640 with the 24×24 icons and drag-to-merge. Write the pass line on a sticky note, then play for 30 minutes on your own phone and log every order.</div>
+</div>
+
+<h2>Alignment</h2>
+<p class="mute">Each advisor's bottom line, with how many peer reviewers voted it strongest or flagged it as the biggest blind spot.</p>
+<div class="grid">
+<div class="pos" style="--c:var(--c1)"><span class="who">Contrarian</span><span>Stop tooling; prove the merge-order loop is fun in one engine first.</span><span class="votes">5 strongest</span></div>
+<div class="pos" style="--c:var(--c2)"><span class="who">First Principles</span><span>Stop building around the game; prove the merge-order loop is fun first.</span><span class="votes">named runner-up ×4</span></div>
+<div class="pos" style="--c:var(--c3)"><span class="who">Expansionist</span><span>Make the boss fight the spectacle, ship it on web, and freeze Godot.</span><span class="votes">5 blind spot</span></div>
+<div class="pos" style="--c:var(--c4)"><span class="who">Outsider</span><span>Stop building tools; get one thin playable loop into a stranger's hands this week.</span><span class="votes">—</span></div>
+<div class="pos" style="--c:var(--c5)"><span class="who">Executor</span><span>Drop the web build, fix Godot's display settings, ship one playable Deck-to-boss APK.</span><span class="votes">named runner-up ×4</span></div>
+</div>
+
+<h3>Which build first?</h3>
+<div class="spec" role="img" aria-label="Spectrum from web now to Godot now. Expansionist and First Principles at the web end, Outsider in the middle, Contrarian leaning Godot, Executor at the Godot end.">
+<div class="axis"></div>
+<span class="end" style="left:16px">Web now</span><span class="end" style="right:16px">Godot now</span>
+<span class="dot" style="left:10%;top:14px;--c:var(--c3)"><i></i>Expansionist</span>
+<span class="dot" style="left:26%;top:62px;--c:var(--c2)"><i></i>First Principles</span>
+<span class="dot" style="left:50%;top:14px;--c:var(--c4)"><i></i>Outsider<br><small>“whichever is quicker”</small></span>
+<span class="dot" style="left:66%;top:62px;--c:var(--c1)"><i></i>Contrarian<br><small>test web, ship Godot</small></span>
+<span class="dot" style="left:90%;top:14px;--c:var(--c5)"><i></i>Executor</span>
+</div>
+
+<div class="tw"><table class="chk">
+<tr><th></th><th>Contrarian</th><th>First Pr.</th><th>Expansionist</th><th>Outsider</th><th>Executor</th></tr>
+<tr><td>Freeze tools / character art</td><td>✓</td><td>✓</td><td>✗</td><td>✓</td><td>✓</td></tr>
+<tr><td>Prove the loop before anything else</td><td>✓</td><td>✓</td><td>~</td><td>✓</td><td>✓</td></tr>
+<tr><td>Only one build</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>Boss fight needs rethinking</td><td>✓</td><td>✓</td><td>✓ (juice)</td><td>—</td><td>—</td></tr>
+<tr><td>Outside playtesters</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>—</td></tr>
+</table></div>
+
+<div class="tally">
+<div><b>Voted strongest</b>
+<div class="bar"><span style="width:150px"></span>Contrarian 5</div>
+<div class="bar"><span style="width:2px"></span>others 0</div></div>
+<div><b>Voted biggest blind spot</b>
+<div class="bar bs"><span style="width:150px"></span>Expansionist 5</div>
+<div class="bar bs"><span style="width:2px"></span>others 0</div></div>
+</div>
+
+<h2>Advisor responses</h2>
+<p class="mute">Skill lenses came from the game-dev router. Contrarian: puzzle and create-game-assets. First Principles: puzzle and game-ui-ux. Expansionist: game-feel and spritefx. Outsider: no context at all. Executor: godot-ui-control, godot-gdscript-headless-testing and godot-export.</p>
+
+<details style="--c:var(--c1)"><summary>The Contrarian</summary>
+<p><b>The fatal flaw:</b> nobody knows if the merge loop is fun, and almost none of the last two days answered that. The core question is still untested: does merging to fill Orders produce one good decision per tap? The bosses are auto-resolved, so the payoff for all that merging is a number check the player watches. “That is a progress bar, not a fight.”</p>
+<ul>
+<li><b>Two builds is the obvious waste.</b> Kill one now: keep Godot if mobile shipping is real, and freeze web as the place to test design.</li>
+<li><b>The licensed pack's scale is unchecked.</b> A 6.5-head sprite has to read next to 24×24 icons on a 360-wide phone. <span class="mute">The Contrarian also asked for a licence record; HANDOFF.md already records that edits are allowed.</span></li>
+<li><b>The economy has never been simulated.</b> A Legendary sink that permanently adds combat power will break the difficulty curves.</li>
+<li><b>Manual save is a bug on a phone,</b> not a style choice.</li>
+</ul>
+<p><b>Next:</b> freeze art. Build the Deck in one engine with placeholder art, play for 30 minutes, and log every wait and every bored moment. Then decide whether combat needs a player choice.</p></details>
+
+<details style="--c:var(--c2)"><summary>The First Principles Thinker</summary>
+<p><b>Wrong question.</b> The real question is whether merging to fill orders is fun for 20 minutes. A merge game has one verb: drag two things together and something better comes out. It lives or dies on order pacing.</p>
+<ul>
+<li><b>The art budget went to screens that aren't the game.</b> The 39 icons the player actually merges are sitting unused.</li>
+<li><b>The Godot port swapped drag for tap-to-select.</b> That quietly downgrades the one verb, and nobody decided it on purpose.</li>
+<li><b>Systems are piling up faster than decisions.</b> An auto-resolved boss is a stat check.</li>
+<li><b>Two builds double the cost</b> of every unanswered question.</li>
+</ul>
+<p><b>Next:</b> freeze Godot and character art, and commit. On web only, put the 24×24 icons on the Deck at 360×640 with drag. Play 30 minutes cold and log fill time, board-full moments and boredom. Decide from that log, and if the loop holds, port once.</p></details>
+
+<details style="--c:var(--c3)"><summary>The Expansionist</summary>
+<p><b>The undervalued asset is the boss fight.</b> Merge games all end in a calm reward. Here the board is the build-up and the fight is the release. Through a game-feel lens, give each fruit effect its own pixel-effect sheet, add hit-stop on crits and a shake on the final blow, and pop the damage numbers with overshoot. A 6-second boss clip is your trailer, your store screenshot and your shareable moment.</p>
+<p><b>Identity is the second asset.</b> The flag, body types and wardrobe give every player a unique crew, which can become shareable postcards. The warp tooling makes a new body type cost one script run.</p>
+<p><b>Web is the growth channel.</b> A link on itch, Discord or Reddit gets real players this month. <b>Next:</b> build a web vertical slice of Deck, then Sea, then one juiced boss, and put it in front of 20 strangers. Freeze Godot.</p></details>
+
+<details style="--c:var(--c4)"><summary>The Outsider</summary>
+<p>I can't tell what this game is. It's described by its features and never by what it feels like to play, so to me it reads as a list, not a game. The most important fact, that nobody has played it end to end, is buried in the last sentence.</p>
+<p><b>Biggest risk:</b> building tools to make the game instead of making the game. That's circling the hard part. <b>Five currencies:</b> if you can't say in one sentence what each is for, cut it. <b>Two versions:</b> one person can't maintain both. Whichever version can reach a stranger's phone soonest wins.</p>
+<p><b>Next:</b> freeze tools and art. Cut down to merge, orders, one island and one boss. Hand it to three people who've never heard of it, without explaining anything, and watch where they get confused or bored.</p></details>
+
+<details style="--c:var(--c5)"><summary>The Executor</summary>
+<p><b>Monday-morning test:</b> can you play from a new save to the first boss win, in one build, with the new art? No. So get there, in Godot.</p>
+<p><b>A concrete bug:</b> <code>project.godot</code> is set to 1080×1920 with <code>canvas_items</code> stretch and <code>keep_height</code>. A 360×640 ×3 grid needs a 360×640 base, <code>viewport</code> stretch or integer scaling, and nearest filtering. Also check the 4.3→4.7 jump with <code>godot --headless --import</code>.</p>
+<ol><li>Commit today.</li><li>Fix the display settings and put the 39 icons on the Deck.</li><li>Build only the Deck from screen-flow.md §2.1 using Control containers.</li><li>Write one headless test that goes from a new save to filled orders to a boss fight, and exits 1 on failure.</li><li>Export an Android debug build and play it on a phone.</li></ol>
+<p>If step 5 isn't done in about a week, the problem is scope, not tools.</p></details>
+
+<details><summary>Peer reviews (anonymized, then revealed)</summary>
+<p><b>Mapping:</b> A = Executor · B = Outsider · C = Expansionist · D = First Principles · E = Contrarian.</p>
+<p>All five reviewers voted <b>E (Contrarian) strongest</b>. They cited the specifics only E raised: sprite scale against the icons, the unsimulated economy, the Legendary sink and manual save. They named A (the display bug and headless test) and D (tap-to-select) as close runners-up.</p>
+<p>All five voted <b>C (Expansionist) biggest blind spot</b>. It assumes the loop is fun and polishes an auto-resolved fight. It plans a 20-stranger test before anyone has played even once, and it freezes the engine that fits the phone target.</p>
+<p><b>What all five advisors missed, according to the reviewers:</b></p>
+<ul>
+<li>A written pass/fail line and a kill criterion</li>
+<li>Retention (why come back on day 2) and a business model</li>
+<li>Outside playtesters on a real phone</li>
+<li>The risk of losing uncommitted work, and the vendor art having no backup</li>
+<li>Whether the 4.3-built Godot project actually runs on 4.7</li>
+<li>Save migration between the builds</li>
+<li>The dev's own motivation and runway as the real constraint</li>
+</ul>
+</details>
+
+<footer>Council held 11 December 2026, 13:31. It reviewed Merge Piece's state as a game, its main risks and its next phase, using game-dev skill lenses. The full transcript is in <code>council-transcript-2026-12-11-1331.md</code>, and the earlier layout council is in <code>council-report-2026-12-11-1206.html</code>.</footer>
+</main></body></html>

@@ -45,7 +45,7 @@ const THEME = {
     crew: {
       label:'Crew', spawnLabel:'Recruit',
       ribbonClass:'trk-crew',
-      desc:"Recruit new crew of all kinds, but only after meeting them out on the World Map — an unrecruited role's tiles never turn up here. Once recruited, merge matching roles up through the ranks to unlock wardrobe pieces and, later, combat perks. Captain is the player, not a recruit — it starts already at Novice and only climbs by merging Captain tiles, no encounter needed. Any recruited crew (or the player's own Captain rank) can be named captain of a ship on the Fleet tab.",
+      desc:"Recruit new crew of all kinds, but only after meeting them out on the Sea — an unrecruited role's tiles never turn up here. Once recruited, merge matching roles up through the ranks to unlock wardrobe pieces and, later, combat perks. Captain is the player, not a recruit — it starts already at Novice and only climbs by merging Captain tiles, no encounter needed. Any recruited crew (or the player's own Captain rank) can be named captain of a ship under Ship › Fleet.",
       rankPrefixes:['Novice','Able','Skilled','Veteran','Elite','Distinguished','Renowned','Master'],
       classes:[
         {key:'captain', label:'Captain', letter:'CA'},
@@ -81,7 +81,7 @@ const THEME = {
     ship: {
       label:'Ship', spawnLabel:'Refit',
       ribbonClass:'trk-ship',
-      desc:'Salvage and craft ship parts. Merge matching components up through the ranks — install Legendary parts on the Ship tab to build a vessel for your Fleet.',
+      desc:'Salvage and craft ship parts. Merge matching components up through the ranks — install Legendary parts to build a vessel for your Fleet.',
       rankPrefixes:['Patched','Seaworthy','Sturdy','Reinforced','Ironclad','Man-of-War','Dreadnought','Legendary'],
       classes:[
         {key:'hull', label:'Hull', letter:'HL'},
@@ -99,7 +99,7 @@ const THEME = {
     supplies: {
       label:'Supplies', spawnLabel:'Stockpile',
       ribbonClass:'trk-supplies',
-      desc:'Gather food, medicine, arms, and raw materials. Merge matching supply types up through the ranks, then store them (Ship tab) to fulfill orders out on the islands.',
+      desc:'Gather food, medicine, arms, and raw materials. Merge matching supply types up through the ranks, then stow them in the hold to fill orders out on the islands.',
       // rankPrefixes still drives the generic rarity legend on the Merge
       // Deck's hint row (a quick "T1=common..T8=legendary" reference), but
       // each class also carries its own `items` — 8 specific, flavorful

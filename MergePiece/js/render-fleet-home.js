@@ -1,18 +1,17 @@
-function renderFleet(){
-  const main = document.getElementById('main');
-  main.innerHTML = '';
+// Ship › Fleet section — only offered once the first ship has launched
+// (see renderShip in render-crew-ship.js).
+function renderFleetPage(){
   const wrap = document.createElement('div');
   wrap.className = 'homebase-wrap';
   const head = document.createElement('div');
-  head.innerHTML = `<div class="hb-title">⛵ Your Fleet</div>
-    <div class="hb-sub">${state.fleet.length} ship${state.fleet.length===1?'':'s'} launched. Finish all 10 parts on the Ship tab to add another.</div>`;
+  head.innerHTML = `<div class="hb-sub">${state.fleet.length} ship${state.fleet.length===1?'':'s'} launched. Install all 10 parts again to launch another.</div>`;
   wrap.appendChild(head);
 
   if(state.fleet.length===0){
     const empty = document.createElement('div');
     empty.className = 'galley-empty';
     empty.innerHTML = `<div class="big">No ships yet</div>
-      <div>Merge Ship parts to Legendary on the Merge Deck, install all 10 on the Ship tab, then launch your first vessel.</div>`;
+      <div>Install all 10 parts, then launch your first ship.</div>`;
     wrap.appendChild(empty);
   } else {
     const grid = document.createElement('div');
@@ -50,14 +49,21 @@ function renderFleet(){
     wrap.appendChild(grid);
   }
 
-  main.appendChild(wrap);
+  return wrap;
 }
 
+// Sea › Home Island: your own island, opened from Home Port.
 function renderHomeIsland(){
-  const main = document.getElementById('main');
+  const main = screenRoot();
   main.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'homebase-wrap';
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'install-btn back-to-main-btn';
+  back.textContent = '← Back to the Sea';
+  back.onclick = ()=>{ state.seaView = 'map'; renderAll(); };
+  wrap.appendChild(back);
 
   const unlockedNodes = MAP_NODES.filter(n=>state.mapUnlocked[n.id]);
   const plotSec = document.createElement('div');
@@ -82,7 +88,7 @@ function renderHomeIsland(){
 
   const pathSec = document.createElement('div');
   pathSec.innerHTML = `<div class="hb-title">Chart the Sea</div>
-    <div class="hb-sub">Click a seal to unlock. Some landmarks need an unrevealed Island — reach Legendary (Tier 8) on any Merge Deck class to earn one. You're holding ${state.islandsReady} right now.</div>`;
+    <div class="hb-sub">Click a seal to unlock. Some landmarks need an unrevealed Island — reach Legendary (Tier 8) with any piece on the Deck to earn one. You're holding ${state.islandsReady} right now.</div>`;
   const path = document.createElement('div');
   path.className = 'map-path';
 
@@ -115,14 +121,3 @@ function renderHomeIsland(){
 
   main.appendChild(wrap);
 }
-
-function renderGalley(){
-  const main = document.getElementById('main');
-  main.innerHTML = '';
-  const wrap = document.createElement('div');
-  wrap.className='galley-empty';
-  wrap.innerHTML = `<div class="big">🍲 The Galley</div>
-    <div>Unlocked via the Home Island! A full recipe-merge board (crew morale buffs) would live here —<br>this prototype stops at "unlocked" to prove the island → mechanic hook.</div>`;
-  main.appendChild(wrap);
-}
-

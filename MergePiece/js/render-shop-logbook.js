@@ -1,5 +1,6 @@
+// The Port sheet (opened from the gold chip or Home Port).
 function renderShopTab(){
-  const main = document.getElementById('main');
+  const main = screenRoot();
   main.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'homebase-wrap shop-tab-wrap';
@@ -71,7 +72,7 @@ function renderShopTab(){
   const shipTrimSection = document.createElement('div');
   shipTrimSection.className = 'avatar-section shop-shelf-section shop-shelf-trim';
   shipTrimSection.innerHTML = `<div class="avatar-section-title">Ship Cosmetics</div>
-    <div class="hb-sub">Hull trim colors — pick one on the Ship tab once bought.</div>`;
+    <div class="hb-sub">Hull trim colors — pick one on Ship once bought.</div>`;
   const shipTrimGrid = document.createElement('div');
   shipTrimGrid.className = 'hb-grid';
   SHIP_TRIM.forEach(t=>{
@@ -127,12 +128,18 @@ function renderShopTab(){
   main.appendChild(wrap);
 }
 
+// Captain sheet › Logbook page.
 function renderLogbookTab(){
-  const main = document.getElementById('main');
+  const main = screenRoot();
   main.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'homebase-wrap';
-  wrap.appendChild(backToMainButton());
+  const ledger = document.createElement('div');
+  ledger.className = 'hint-row';
+  ledger.innerHTML = `<span class="hint-chip">📜 Ledger pages recovered: ${fmt(state.ledger)}</span>
+    <span class="hint-chip">⚔ Combat power: ${fmt(state.combatPower||0)}</span>
+    <span class="hint-chip">💰 Bounty: ${fmt(state.bounty||0)}${(state.bounty||0)>0 ? ` (${bountyLevel()})` : ''}</span>`;
+  wrap.appendChild(ledger);
 
   const progressTracks = ['crew','treasure','ship','supplies'];
   let totalReached = 0, totalMax = 0;
@@ -232,7 +239,7 @@ function renderFruitLogSection(){
   if(foundCount===0){
     const hint = document.createElement('div');
     hint.className = 'hint-chip';
-    hint.textContent = 'None found yet — keep exploring the World Map.';
+    hint.textContent = 'None found yet — keep exploring the Sea.';
     wrap.appendChild(hint);
     return wrap;
   }
@@ -278,7 +285,7 @@ function renderShopPanel(){
   section.className = 'map-section shop-panel';
 
   const head = document.createElement('div');
-  head.innerHTML = `<div class="hb-title" style="font-size:15px;">🛒 Shop</div>
+  head.innerHTML = `<div class="hb-title" style="font-size:16px;">🛒 Shop</div>
     <div class="hb-sub">Sell whatever you've picked up exploring. Discovered at a trading post island — usable anytime after that.</div>`;
   section.appendChild(head);
 

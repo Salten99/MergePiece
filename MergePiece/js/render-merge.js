@@ -7,92 +7,156 @@ function findIslandById(islandId){
   return null;
 }
 
-// Quick-access Orders panel above the Merge Deck grid, following whichever
-// island you most recently explored/opened — fulfilling an order here uses
-// the exact same fulfillOrder() as the island's own panel, so it disappears
-// from this list immediately and still counts toward that island's
-// progress. Shows a capped, easiest-first subset so it doesn't compete
-// with the merge board for space; the island's own detail view has the
-// full list (up to 50).
-function renderMergeDeckOrders(){
+// One-line Orders ribbon above the board (docs/screen-flow.md 2.1). It
+// follows whichever island you most recently explored/opened and shows its
+// best order: one you can fill now if there is one, else the easiest.
+// Filling uses the same fulfillOrder() as the island's own panel; tapping
+// the text opens that island on the Sea for the full list.
+function renderOrdersRibbon(){
   const wrap = document.createElement('div');
-  wrap.className = 'merge-orders-panel';
+  wrap.className = 'orders-ribbon';
 
   const island = findIslandById(state.worldMap.lastVisitedIslandId);
   const openOrders = island ? island.orders.filter(o=>!state.ordersFulfilled[o.id]) : [];
+  const have = (o)=> state.shipStorage[`${o.supplyKey}_${o.tier}`] || 0;
 
-  const label = document.createElement('div');
-  label.className = 'avatar-section-title';
-  label.textContent = island ? `📋 Orders — ${island.name}` : '📋 Island Orders';
-  wrap.appendChild(label);
+  const link = document.createElement('button');
+  link.type = 'button';
+  link.className = 'ribbon-link';
 
   if(!island || openOrders.length===0){
-    const hint = document.createElement('div');
-    hint.className = 'hint-chip';
-    hint.textContent = island
-      ? `${island.name}'s orders are all filled — explore another island on the World Map.`
-      : 'Explore an island on the World Map to see its orders here.';
-    wrap.appendChild(hint);
+    link.textContent = island && island.orders.length
+      ? `📋 ${island.name}: all orders filled. Set sail for the next island →`
+      : '📋 No orders yet. Set sail and explore an island →';
+    link.onclick = ()=> goPlace('sea');
+    wrap.appendChild(link);
     return wrap;
   }
 
+  const easiest = openOrders.slice().sort((a,b)=>(a.tier*a.qty)-(b.tier*b.qty));
+  const order = easiest.find(o=>have(o)>=o.qty) || easiest[0];
   const earned = islandOrderPoints(island);
-  const pct = island.pointsRequired ? Math.min(100, Math.round(earned/island.pointsRequired*100)) : 100;
-  const sub = document.createElement('div');
-  sub.className = 'hb-sub';
-  sub.textContent = `${earned} / ${island.pointsRequired} points to open the way onward.`;
-  wrap.appendChild(sub);
+  const more = openOrders.length - 1;
+  link.innerHTML = `<span class="ribbon-island">📋 ${island.name}</span>
+    <span class="ribbon-order">${order.qty}× ${classRankLabel('supplies', order.supplyKey, order.tier)} · ${order.points}pt</span>
+    <span class="ribbon-meta">${earned}/${island.pointsRequired}pt${more>0 ? ` · +${more} more` : ''}</span>`;
+  link.title = `Open ${island.name} on the Sea`;
+  link.onclick = ()=> openIsland(island.id);
+  wrap.appendChild(link);
 
-  const barWrap = document.createElement('div');
-  barWrap.className = 'logbook-bar-wrap';
-  const bar = document.createElement('div');
-  bar.className = 'logbook-bar-fill';
-  bar.style.width = `${pct}%`;
-  barWrap.appendChild(bar);
-  wrap.appendChild(barWrap);
-
-  const shown = openOrders.slice().sort((a,b)=>(a.tier*a.qty)-(b.tier*b.qty)).slice(0,6);
-  const list = document.createElement('div');
-  list.className = 'order-list merge-orders-list';
-  shown.forEach(o=>{
-    const have = state.shipStorage[`${o.supplyKey}_${o.tier}`] || 0;
-    const row = document.createElement('div');
-    row.className = 'order-row';
-    row.innerHTML = `<span class="order-desc" title="${o.supplyLabel}, Tier ${o.tier}">${o.qty}x ${classRankLabel('supplies', o.supplyKey, o.tier)}</span><span class="order-points">${o.points}pt</span>`;
-    const btn = document.createElement('button');
-    btn.className = 'install-btn';
-    btn.disabled = have < o.qty;
-    btn.textContent = have>=o.qty ? 'Fulfill' : `Need ${o.qty-have} more`;
-    btn.onclick = ()=> fulfillOrder(island, o);
-    row.appendChild(btn);
-    list.appendChild(row);
-  });
-  wrap.appendChild(list);
-
-  if(openOrders.length > shown.length){
-    const more = document.createElement('div');
-    more.className = 'hint-chip';
-    more.style.marginTop = '6px';
-    more.textContent = `+${openOrders.length - shown.length} more open orders — see the World Map for the full list.`;
-    wrap.appendChild(more);
-  }
-
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'install-btn ribbon-fill';
+  const short = order.qty - have(order);
+  btn.disabled = short > 0;
+  btn.textContent = short > 0 ? `Need ${short}` : 'Fill';
+  btn.onclick = ()=> fulfillOrder(island, order);
+  wrap.appendChild(btn);
   return wrap;
 }
 
+// Tile info strip under the board: what the tapped piece is, what it
+// becomes, and the one thing you can do with it right here, so items can
+// leave the board without a trip to another screen (screen-flow.md 5).
+function renderTileInfo(){
+  const wrap = document.createElement('div');
+  wrap.className = 'tile-info';
+  wrap.setAttribute('aria-live', 'polite');
+  const idx = state.selectedTile;
+  const item = idx!==null && idx!==undefined ? state.board[idx] : null;
+  if(!item){
+    wrap.innerHTML = '<span class="tile-info-empty">Tap a piece to see what it becomes. Drag one onto its twin to merge.</span>';
+    return wrap;
+  }
+
+  const name = tierName(item.track, item.classKey, item.tier);
+  const next = item.tier < MAX_TIER
+    ? `Merge two to make ${tierName(item.track, item.classKey, item.tier+1)}.`
+    : 'Legendary: the top tier.';
+  const info = document.createElement('div');
+  info.className = 'tile-info-text';
+  info.innerHTML = `<span class="tile-info-icon">${tieredItemIconHtml(item.track, item.classKey, item.tier)}</span>
+    <span><strong>${name}</strong> <span class="tile-info-tier">Tier ${item.tier}</span><br><span class="tile-info-next">${next}</span></span>`;
+  wrap.appendChild(info);
+
+  let action = null;
+  if(item.track==='supplies'){
+    action = ['Stow in hold', ()=>{ storeSupply(item.classKey, item.tier); state.selectedTile = null; renderAll(); }];
+  } else if(item.track==='ship' && item.tier>=MAX_TIER && !state.shipBuild[item.classKey]){
+    action = ['Install', ()=>{ installShipPart(item.classKey); state.selectedTile = null; renderAll(); }];
+  } else if(canCashIn(item)){
+    action = ['Cash in', ()=>{ cashInTile(idx); state.selectedTile = null; renderAll(); }];
+  }
+  if(action){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'install-btn tile-info-action';
+    btn.textContent = action[0];
+    btn.onclick = action[1];
+    wrap.appendChild(btn);
+  }
+  return wrap;
+}
+
+// First-run tips: one at a time, placed next to the thing they talk
+// about. Each advances on its own when the player does it (attemptMerge,
+// spawn, goPlace('sea')); "Skip tips" ends them.
+const FIRST_RUN_TIPS = [
+  'Drag a Captain onto the other Captain to merge them into a higher rank.',
+  'Tap a button below the board to add new pieces.',
+  'Open the Sea (bottom bar) to explore your first island and take its orders.',
+];
+function renderTip(step){
+  if(state.tipStep!==step) return document.createDocumentFragment();
+  const tip = document.createElement('div');
+  tip.className = 'first-run-tip';
+  tip.setAttribute('role', 'note');
+  tip.innerHTML = `<span>💡 ${FIRST_RUN_TIPS[step]}</span>`;
+  const skip = document.createElement('button');
+  skip.type = 'button';
+  skip.className = 'tip-skip';
+  skip.textContent = 'Skip tips';
+  skip.onclick = ()=>{ state.tipStep = 3; renderAll(); };
+  tip.appendChild(skip);
+  return tip;
+}
+
 function renderMergeBoard(){
-  const main = document.getElementById('main');
+  const main = screenRoot();
   main.innerHTML = '';
 
-  const head = document.createElement('div');
-  head.className = 'board-head';
-  head.innerHTML = `
-    <div>
-      <div class="board-title">⚓ Merge Deck</div>
-      <div class="board-desc">Everything merges here — Crew, Treasure, Ship parts, and Supplies all share one board. Space is the only limit, so merge often to keep room open.</div>
-    </div>
-  `;
-  main.appendChild(head);
+  main.appendChild(renderOrdersRibbon());
+  main.appendChild(renderTip(0));
+
+  // Every slot carries data-idx (even empty ones) so a drag's drop target
+  // can be resolved from a raw pointer position — see beginItemDrag() /
+  // onItemDragMove() in actions.js. A tap without a drag selects the tile
+  // for the info strip (onItemDragEnd).
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  state.board.forEach((item, idx)=>{
+    const slot = document.createElement('div');
+    slot.className = 'slot' + (item && state.selectedTile===idx ? ' selected' : '');
+    slot.dataset.idx = idx;
+    if(item){
+      const cfg = TRACKS[item.track];
+      const cls = cfg.classes.find(c=>c.key===item.classKey);
+      const el = document.createElement('div');
+      el.className = `item t${item.tier} ${cfg.ribbonClass}`;
+      el.innerHTML = `<span class="letter">${cls.letter}</span>${tieredItemIconHtml(item.track, item.classKey, item.tier)}<span class="pips">${'●'.repeat(item.tier).split('').map(()=>'<span></span>').join('')}</span>`;
+      el.title = `${tierName(item.track, item.classKey, item.tier)} (Tier ${item.tier})`;
+      el.onpointerdown = (e)=> beginItemDrag(idx, e);
+      slot.appendChild(el);
+    } else {
+      slot.onclick = ()=>{ if(state.selectedTile!==null){ state.selectedTile = null; renderAll(); } };
+    }
+    grid.appendChild(slot);
+  });
+  main.appendChild(grid);
+
+  main.appendChild(renderTileInfo());
+  main.appendChild(renderTip(1));
+  main.appendChild(renderTip(2));
 
   const spawnRow = document.createElement('div');
   spawnRow.className = 'spawn-row';
@@ -102,7 +166,8 @@ function renderMergeBoard(){
     const btn = document.createElement('button');
     btn.className = `spawn-btn sb-${trackKey}`;
     btn.disabled = full;
-    btn.textContent = `${cfg.spawnLabel} ${cfg.label}`;
+    btn.innerHTML = `<span class="spawn-verb">${cfg.spawnLabel}</span><span class="spawn-noun">${cfg.label}</span>`;
+    btn.title = full ? 'Board full: merge some pieces first' : `${cfg.spawnLabel} ${cfg.label}`;
     btn.onclick = ()=> spawn(trackKey);
     spawnRow.appendChild(btn);
   });
@@ -111,7 +176,6 @@ function renderMergeBoard(){
   if((state.powerUps.autoMerge||0) > 0 || (state.powerUps.doubleMerge||0) > 0){
     const powerRow = document.createElement('div');
     powerRow.className = 'hint-row';
-    powerRow.style.marginBottom = '14px';
     if(state.powerUps.autoMerge > 0){
       const btn = document.createElement('button');
       btn.className = 'install-btn';
@@ -123,57 +187,11 @@ function renderMergeBoard(){
     if(state.powerUps.doubleMerge > 0){
       const chip = document.createElement('span');
       chip.className = 'hint-chip';
-      chip.textContent = `✨ Double Merge ready ×${state.powerUps.doubleMerge} — auto-applies on your next merge`;
+      chip.textContent = `✨ Double Merge ready ×${state.powerUps.doubleMerge}: applies to your next merge`;
       powerRow.appendChild(chip);
     }
     main.appendChild(powerRow);
   }
-
-  main.appendChild(renderMergeDeckOrders());
-
-  // Every slot carries data-idx (even empty ones) so a drag's drop target
-  // can be resolved from a raw pointer position — see beginItemDrag() /
-  // onItemDragMove() in actions.js.
-  const grid = document.createElement('div');
-  grid.className = 'grid';
-  state.board.forEach((item, idx)=>{
-    const slot = document.createElement('div');
-    slot.className = 'slot';
-    slot.dataset.idx = idx;
-    if(item){
-      const cfg = TRACKS[item.track];
-      const cls = cfg.classes.find(c=>c.key===item.classKey);
-      const el = document.createElement('div');
-      el.className = `item t${item.tier} ${cfg.ribbonClass}`;
-      el.innerHTML = `<span class="letter">${cls.letter}</span>${tieredItemIconHtml(item.track, item.classKey, item.tier)}<span class="pips">${'●'.repeat(item.tier).split('').map(()=>'<span></span>').join('')}</span>`;
-      el.title = `${tierName(item.track, item.classKey, item.tier)} (Tier ${item.tier})`;
-      el.onpointerdown = (e)=> beginItemDrag(idx, e);
-      // Cashing in is its own small button right on the tile — dragging a
-      // maxed tile has nowhere valid to go (nothing left to merge it
-      // into), so this replaces the old select-then-click-a-button flow.
-      if(canCashIn(item)){
-        const cashBtn = document.createElement('button');
-        cashBtn.type = 'button';
-        cashBtn.className = 'item-cash-btn';
-        cashBtn.title = 'Cash In (+1 Power, +30g, +15R)';
-        cashBtn.textContent = '⚔';
-        cashBtn.onpointerdown = (e)=> e.stopPropagation();
-        cashBtn.onclick = (e)=>{ e.stopPropagation(); cashInTile(idx); };
-        el.appendChild(cashBtn);
-      }
-      slot.appendChild(el);
-    }
-    grid.appendChild(slot);
-  });
-  main.appendChild(grid);
-
-  const note = document.createElement('div');
-  note.className = 'hint-row';
-  note.innerHTML = `<span class="hint-chip">Legendary Ship parts ready to install: ${countAnyTier('ship',8)}</span>
-    <span class="hint-chip">Ledger Pages recovered: ${state.ledger}</span>
-    <span class="hint-chip">⚔ Combat Power: ${state.combatPower||0}</span>
-    <span class="hint-chip">💰 Bounty: ${fmt(state.bounty||0)}${(state.bounty||0)>0 ? ` — ${bountyLevel()}` : ''}</span>`;
-  main.appendChild(note);
 }
 
 function renderRecruitCandidates(){
@@ -187,7 +205,7 @@ function renderRecruitCandidates(){
   if(state.recruitCandidates.length===0){
     const hint = document.createElement('div');
     hint.className = 'hint-chip';
-    hint.textContent = 'Explore islands on the World Map — you might meet someone looking to join your crew.';
+    hint.textContent = 'Explore islands on the Sea — you might meet someone looking to join your crew.';
     section.appendChild(hint);
     return section;
   }

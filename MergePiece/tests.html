@@ -79,14 +79,17 @@ test('first Legendary on a class earns an Island; Legendary tiles never merge', 
 test('an old save missing newer fields loads and fills them in', ()=>{
   const old = JSON.parse(DEFAULT_STATE_JSON);
   delete old.powerUps; delete old.unclaimedFruitIds; delete old.worldMap.storyStage;
-  old.avatar = { build:'lean', skin:'fair', hair:'crop' }; // pre-rework avatar
+  old.avatar = { build:'type3', skin:'fair', hair:'crop', eyeColor:40 }; // avatar from before the GandalfHardcore layers
+  old.crewWardrobe = { captain: { hair:'crop', hat:'tricorn', outfit:'vest', weapon:null, weaponTier:0, foundWeapons:{} } };
   old.gold = 999;
   withSave(JSON.stringify({ state: old, itemId: 42 }), loadGame);
   assert(state.gold===999, 'saved values should be kept');
   assert(state.powerUps && state.powerUps.doubleMerge===0, 'powerUps should be filled in');
   assert(Array.isArray(state.unclaimedFruitIds), 'unclaimedFruitIds should be filled in');
   assert(state.worldMap.storyStage && typeof state.worldMap.storyStage==='object', 'worldMap.storyStage should be filled in');
-  assert(state.avatar.build==='type1' && state.avatar.skin===undefined, 'old avatar should be migrated');
+  assert(state.avatar.build==='male_standard' && state.avatar.skin==='tone1' && state.avatar.hair===undefined && state.avatar.eyeColor===undefined, 'old avatar should be migrated');
+  const w = state.crewWardrobe.captain;
+  assert(w.hair==='hair_1' && w.hat==='cap_red' && w.outfit==='vest', 'old wardrobe keys should be reset to starters');
   assert(state.avatar.hairColor===null, 'new avatar fields should be filled in');
   assert(itemId===42, 'itemId should be restored');
 });
@@ -107,6 +110,69 @@ test('claiming a no-boss island pays out once', ()=>{
   assert(state.worldMap.bossDefeated[island.id], 'island should be marked resolved');
   assert(state.bounty===bounty + islandBountyReward(sectionIndexOf(island), island), 'bounty should be paid exactly once');
   assert(state.inventory.length===1, 'one loot item expected');
+});
+
+test('old tab-based saves land on the matching place and sheet', ()=>{
+  const cases = [
+    ['worldmap', 'sea', [], null],
+    ['avatar', 'deck', ['captain'], 'character'],
+    ['logbook', 'deck', ['captain'], 'logbook'],
+    ['shop', 'deck', ['port'], null],
+    ['fleet', 'ship', [], null],
+    ['galley', 'sea', [], null],
+  ];
+  cases.forEach(([tab, place, sheets, section])=>{
+    const old = JSON.parse(DEFAULT_STATE_JSON);
+    delete old.place; delete old.sheets;
+    old.activeTab = tab;
+    old.shipSubTab = 'supplies';
+    withSave(JSON.stringify({ state: old, itemId: 1 }), loadGame);
+    assert(state.place===place, `${tab} should open ${place}, got ${state.place}`);
+    assert(JSON.stringify(state.sheets)===JSON.stringify(sheets), `${tab} should open sheets ${sheets}`);
+    if(section) assert(state.captainSection===section, `${tab} should open the ${section} page`);
+    assert(state.activeTab===undefined, 'activeTab should be removed');
+    assert(state.shipSubTab===(tab==='fleet' ? 'fleet' : 'hold'), 'Supplies section should become Hold');
+  });
+});
+
+test('a normal save reopens on its place with no sheet open', ()=>{
+  const saved = JSON.parse(DEFAULT_STATE_JSON);
+  saved.place = 'crew'; saved.sheets = ['port'];
+  withSave(JSON.stringify({ state: saved, itemId: 1 }), loadGame);
+  assert(state.place==='crew' && state.sheets.length===0, 'should reopen Crew with sheets closed');
+});
+
+test('Back closes sheets, then the Home Island view, then returns to Deck', ()=>{
+  state.place = 'sea'; state.seaView = 'homeisland'; state.sheets = ['captain', 'wardrobe'];
+  const steps = [];
+  while(goBack()) steps.push(`${state.place}:${state.seaView}:${state.sheets.join('+')}`);
+  assert(JSON.stringify(steps)===JSON.stringify(['sea:homeisland:captain', 'sea:homeisland:', 'sea:map:', 'deck:map:']), `unexpected Back order: ${steps}`);
+});
+
+test('the tile info strip offers the right action for each piece', ()=>{
+  const action = (item)=>{
+    state.board[0] = item; state.selectedTile = 0;
+    const btn = renderTileInfo().querySelector('.tile-info-action');
+    return btn ? btn.textContent : null;
+  };
+  const ship = TRACKS.ship.classes[0].key;
+  assert(action({id:1, track:'supplies', classKey:TRACKS.supplies.classes[0].key, tier:2})==='Stow in hold', 'Supplies should offer Stow');
+  assert(action({id:2, track:'ship', classKey:ship, tier:MAX_TIER})==='Install', 'an uninstalled Legendary part should offer Install');
+  state.shipBuild[ship] = true;
+  assert(action({id:3, track:'ship', classKey:ship, tier:MAX_TIER})===null, 'an installed part should offer nothing');
+  assert(action({id:4, track:'crew', classKey:'captain', tier:MAX_TIER})==='Cash in', 'Legendary crew should offer Cash in');
+  assert(action({id:5, track:'crew', classKey:'captain', tier:3})===null, 'a low-tier crew piece should offer nothing');
+});
+
+test('a fresh game starts with two mergeable pairs and the tips; old saves skip the tips', ()=>{
+  const tiles = state.board.filter(Boolean);
+  assert(tiles.length===4, 'fresh board should hold 4 tiles');
+  tiles.forEach(t=>assert(tiles.filter(u=>u.track===t.track && u.classKey===t.classKey && u.tier===t.tier).length===2, 'every starter tile should have a twin'));
+  assert(state.tipStep===0, 'tips should start at the first one');
+  const old = JSON.parse(DEFAULT_STATE_JSON);
+  delete old.tipStep;
+  withSave(JSON.stringify({ state: old, itemId: 9 }), loadGame);
+  assert(state.tipStep===3, 'a save from before the tips should not show them');
 });
 
 test("the player's name is shown as text, not HTML", ()=>{

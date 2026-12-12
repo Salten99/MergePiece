@@ -30,6 +30,13 @@ function renderCrewVisual(){
       portrait.innerHTML = classIconHtml('crew', c.key, c.letter, 'portrait');
     }
     portrait.title = `${c.label}${recruited ? ' — '+(best ? TRACKS.crew.rankPrefixes[best-1] : 'Recruited, awaiting first merge') : ' (not recruited)'}`;
+    if(recruited){
+      portrait.tabIndex = 0;
+      portrait.setAttribute('role', 'button');
+      portrait.setAttribute('aria-label', `${c.label}${c.key==='captain' ? ' (you)' : ''}`);
+      portrait.onclick = ()=> openCrewMember(c.key);
+      portrait.onkeydown = (e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); openCrewMember(c.key); } };
+    }
     room.appendChild(portrait);
   });
   outer.appendChild(room);
@@ -61,14 +68,6 @@ function renderShipVisual(){
   frame.appendChild(canvas);
   wrap.appendChild(frame);
   drawShipScene(canvas);
-
-  const files = allShipSceneFiles();
-  const loaded = files.filter(f=> getShipAsset(f).status==='loaded').length;
-  const status = document.createElement('div');
-  status.className = 'hb-sub';
-  status.style.marginTop = '8px';
-  status.textContent = `Dock scene art: ${loaded} of ${files.length} found in assets/ship/ (see README.txt there).`;
-  wrap.appendChild(status);
 
   const ownedTrims = SHIP_TRIM.filter(t=>state.ownedShipTrim[t.key]);
   if(ownedTrims.length>0){
@@ -112,84 +111,92 @@ function renderShipTrimPicker(ownedTrims){
 }
 
 function renderCrew(){
-  const main = document.getElementById('main');
+  const main = screenRoot();
   main.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'homebase-wrap';
   const head = document.createElement('div');
-  head.innerHTML = `<div class="hb-title">🧭 Crew Roster</div>
-    <div class="hb-sub">Step through the door and take a look at your crew — recruited roles stand at their spot in the room, closer roles up front, the rest further back. Captain is you — merge Captain tiles on the Merge Deck to raise your own rank. Everyone else has to be met on the World Map first: only after you recruit them there do their tiles start turning up on the Merge Deck, where merging raises their rank. Once recruited, name any of them captain of a ship on the Fleet tab.</div>`;
+  head.innerHTML = `<div class="hb-title">🧭 Crew</div>`;
   wrap.appendChild(head);
   wrap.appendChild(renderNameField('Crew Name', state.crewName, 'Name your crew', (val)=>{ state.crewName = val; }));
   wrap.appendChild(renderRecruitCandidates());
   wrap.appendChild(renderUnclaimedFruits());
   wrap.appendChild(renderCrewVisual());
-  const grid = document.createElement('div');
-  grid.className = 'hb-grid';
-  TRACKS.crew.classes.forEach(c=>{
-    const best = bestEverTier('crew', c.key);
-    const recruited = !!state.crewRecruited[c.key];
-    const isCaptain = c.key==='captain';
-    const bounty = state.crewBounty[c.key] || 0;
-    const fruitKey = state.crewFruit[c.key];
-    const card = document.createElement('div');
-    card.className = 'hb-card' + (recruited ? ' filled':'') + (state.crewCustomizeKey===c.key ? ' selected':'');
-    const rankText = !recruited ? 'Unrecruited — meet them on the World Map' : (best ? TRACKS.crew.rankPrefixes[best-1] : 'Recruited — awaiting first merge');
-    card.innerHTML = `${classIconHtml('crew', c.key, c.letter, 'card')}
-      <div class="hb-card-label">${c.label}${isCaptain ? ' (You)' : ''}</div>
-      <div class="hb-card-rank">${rankText}</div>
-      ${recruited && bounty>0 ? `<div class="hb-card-rank">💰 ${fmt(bounty)} Bounty</div>` : ''}
-      ${fruitKey ? `<div class="hb-card-rank">🍈 ${fruitByKey(fruitKey).name}</div>` : ''}
-      ${recruited && !isCaptain ? `<div class="hb-card-rank">🎨 Customize</div>` : ''}
-      ${isCaptain ? `<div class="hb-card-rank">Edit from the Character tab</div>` : ''}`;
-    if(recruited && !isCaptain){
-      card.style.cursor = 'pointer';
-      card.onclick = ()=>{ state.crewCustomizeKey = c.key; renderAll(); };
-    }
-    grid.appendChild(card);
-  });
-  wrap.appendChild(grid);
+
+  // Roles not met yet, as one line instead of a card each.
+  const missing = TRACKS.crew.classes.filter(c=>!state.crewRecruited[c.key]);
+  if(missing.length){
+    const hint = document.createElement('div');
+    hint.className = 'hint-chip';
+    hint.textContent = `Not recruited yet: ${missing.map(c=>c.label).join(', ')}. Meet them on the Sea.`;
+    wrap.appendChild(hint);
+  }
 
   main.appendChild(wrap);
 }
 
-// Wardrobe customize popup — pulled out of the normal tab flow into
-// #modalRoot (see mergepiece_prototype.html), so it overlays whichever tab
-// is actually active instead of only ever showing inline on the Crew tab.
-// Reachable from the Crew tab (click any recruited card, Captain
-// included) and from the Character tab's "Customize Wardrobe" button.
-function renderCustomizeModal(){
-  const root = document.getElementById('modalRoot');
-  if(!root) return;
-  root.innerHTML = '';
-  if(!state.crewCustomizeKey || !state.crewRecruited[state.crewCustomizeKey]) return;
+// Crew member sheet: opened by tapping someone in the bunk room. Rank,
+// bounty and fruit, plus a door to their Wardrobe. The captain opens the
+// Captain sheet instead (see openCrewMember).
+function openCrewMember(roleKey){
+  if(roleKey==='captain'){ openSheet('captain'); return; }
+  state.crewCustomizeKey = roleKey;
+  openSheet('crewcard');
+}
 
-  const overlay = document.createElement('div');
-  overlay.className = 'modal-overlay';
-  overlay.onclick = (e)=> { if(e.target===overlay){ state.crewCustomizeKey = null; state.wardrobeSubcategory = null; renderAll(); } };
+function renderCrewCardSheet(){
+  const main = screenRoot();
+  main.innerHTML = '';
+  const c = TRACKS.crew.classes.find(cl=>cl.key===state.crewCustomizeKey);
+  if(!c || !state.crewRecruited[c.key]) return;
+  const best = bestEverTier('crew', c.key);
+  const bounty = state.crewBounty[c.key] || 0;
+  const fruitKey = state.crewFruit[c.key];
+  const wardrobe = crewWardrobeFor(c.key);
+  const weapon = wardrobe.weapon && WEAPON_POOL.find(w=>w.key===wardrobe.weapon);
 
-  const panel = document.createElement('div');
-  panel.className = 'modal-panel';
-  panel.appendChild(renderCrewCustomizePanel(state.crewCustomizeKey));
-  overlay.appendChild(panel);
+  const wrap = document.createElement('div');
+  wrap.className = 'crew-card-sheet';
+  const frame = document.createElement('div');
+  frame.className = 'avatar-canvas-frame crew-card-frame';
+  const canvas = document.createElement('canvas');
+  canvas.className = 'avatar-canvas';
+  frame.appendChild(canvas);
+  wrap.appendChild(frame);
+  drawAvatarOnCanvas(canvas, choicesForCustomize(c.key));
 
-  root.appendChild(overlay);
+  const stats = document.createElement('div');
+  stats.className = 'character-stat-list';
+  stats.innerHTML = `
+    <div class="character-stat-row"><span>Rank</span><span>${best ? `${TRACKS.crew.rankPrefixes[best-1]} (Tier ${best}/8)` : 'Recruited, not merged yet'}</span></div>
+    <div class="character-stat-row"><span>Bounty</span><span>${fmt(bounty)}</span></div>
+    <div class="character-stat-row"><span>Weapon</span><span>${weapon ? weapon.label : 'None'}</span></div>
+    <div class="character-stat-row"><span>Magic Fruit</span><span>${fruitKey ? `🍈 ${fruitByKey(fruitKey).name}` : 'None'}</span></div>`;
+  wrap.appendChild(stats);
 
-  // The per-slot picker (see renderWardrobeSlotPopup()) stacks as a
-  // second overlay on top of the one above, rather than replacing it —
-  // later in the DOM paints on top at the same z-index, so this just
-  // works without needing a separate stacking layer.
-  const subContent = renderWardrobeSlotPopup(state.crewCustomizeKey);
-  if(subContent){
-    const subOverlay = document.createElement('div');
-    subOverlay.className = 'modal-overlay';
-    subOverlay.onclick = (e)=> { if(e.target===subOverlay){ state.wardrobeSubcategory = null; renderAll(); } };
-    const subPanel = document.createElement('div');
-    subPanel.className = 'modal-panel';
-    subPanel.appendChild(subContent);
-    subOverlay.appendChild(subPanel);
-    root.appendChild(subOverlay);
-  }
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'spawn-btn sb-crew';
+  btn.style.marginTop = '12px';
+  btn.textContent = '🎨 Wardrobe: hat, outfit, weapon';
+  btn.onclick = ()=> openWardrobe(c.key);
+  wrap.appendChild(btn);
+  main.appendChild(wrap);
+}
+
+// Wardrobe sheet (docs/screen-flow.md section 3): live preview, a strip
+// of slots, and the selected slot's picker on the same sheet, so there is
+// never a popup on top of a popup. Opened with openWardrobe(roleKey) from a
+// crew card or the Captain sheet's Character page.
+function renderWardrobeSheet(){
+  const main = screenRoot();
+  main.innerHTML = '';
+  const roleKey = state.crewCustomizeKey && state.crewRecruited[state.crewCustomizeKey] ? state.crewCustomizeKey : 'captain';
+  const slots = wardrobeSlotsFor(roleKey, crewWardrobeFor(roleKey));
+  if(!slots.some(sl=>sl.key===state.wardrobeSubcategory)) state.wardrobeSubcategory = slots[0].key;
+  main.appendChild(renderCrewCustomizePanel(roleKey));
+  const picker = renderWardrobeSlotPicker(roleKey);
+  if(picker) main.appendChild(picker);
 }
 
 function renderUnclaimedFruits(){
@@ -255,11 +262,10 @@ function choicesForCustomize(roleKey){
   // crewAppearanceBase()), so the preview actually matches how you look
   // everywhere else instead of showing a stranger.
   const isCaptain = roleKey==='captain';
-  const base = isCaptain ? { build: state.avatar.build } : crewAppearanceBase(roleKey);
+  const base = isCaptain ? { build: state.avatar.build, skin: state.avatar.skin } : crewAppearanceBase(roleKey);
   const wardrobe = crewWardrobeFor(roleKey);
   return { ...base, ...wardrobe, heightScale:1,
-    hairColor: isCaptain ? state.avatar.hairColor : null,
-    eyeColor: isCaptain ? state.avatar.eyeColor : null };
+    hairColor: isCaptain ? state.avatar.hairColor : null };
 }
 
 // Body Type, Height, and Hair Color are already captain-only (no crew UI
@@ -285,25 +291,15 @@ function wardrobeSlotsFor(roleKey, wardrobe){
 // The "changing room" — character centered over the changing_room.png
 // backdrop (assets/character/), with one icon button per customizable
 // slot instead of every option's full swatch row inline. Clicking a slot
-// opens renderWardrobeSlotPopup() as a second, stacked popup (see
-// renderCustomizeModal() in render-worldmap.js) rather than expanding in
-// place — closer to actually opening a wardrobe/drawer for one thing at a
-// time than scrolling a long page of every option at once.
+// shows just that slot's picker below it (renderWardrobeSlotPicker), on
+// the same Wardrobe sheet.
 function renderCrewCustomizePanel(roleKey){
   const cls = TRACKS.crew.classes.find(c=>c.key===roleKey);
   const wrap = document.createElement('div');
   wrap.className = 'character-frame changing-room';
 
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.className = 'install-btn back-to-main-btn';
-  closeBtn.textContent = '← Close';
-  closeBtn.onclick = ()=>{ state.crewCustomizeKey = null; state.wardrobeSubcategory = null; renderAll(); };
-  wrap.appendChild(closeBtn);
-
   const head = document.createElement('div');
-  head.innerHTML = `<div class="hb-title">🎨 Customize ${cls.label}</div>
-    <div class="hb-sub">Click a piece to see what's available. Anything worn by a crew member, bought from the Shop, or found in a haul is shared — every crew member (and you) can wear it, no limit.</div>`;
+  head.innerHTML = `<div class="hb-sub">Pieces you buy or find are shared: every crew member, you included, can wear them.</div>`;
   wrap.appendChild(head);
 
   const isCaptain = roleKey==='captain';
@@ -324,8 +320,9 @@ function renderCrewCustomizePanel(roleKey){
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'wardrobe-icon-btn' + (state.wardrobeSubcategory===slot.key ? ' active' : '');
+    if(state.wardrobeSubcategory===slot.key) btn.setAttribute('aria-pressed', 'true');
     btn.innerHTML = `<span class="wardrobe-icon-glyph">${slot.icon}</span><span class="wardrobe-icon-label">${slot.label}</span><span class="wardrobe-icon-current">${slot.current ? slot.current.label : 'None'}</span>`;
-    btn.onclick = ()=>{ state.wardrobeSubcategory = state.wardrobeSubcategory===slot.key ? null : slot.key; renderAll(); };
+    btn.onclick = ()=>{ state.wardrobeSubcategory = slot.key; renderAll(); };
     iconRow.appendChild(btn);
   });
   wrap.appendChild(iconRow);
@@ -334,19 +331,17 @@ function renderCrewCustomizePanel(roleKey){
     const note = document.createElement('div');
     note.className = 'hint-chip';
     note.style.marginTop = '10px';
-    note.textContent = 'Your own weapon and hair color are managed from the Character tab, not here.';
+    note.textContent = 'Your weapon and hair colour are on the Character page of the Captain sheet.';
     wrap.appendChild(note);
   }
 
   return wrap;
 }
 
-// The "open one drawer" popup a wardrobe-icon click opens — just that
-// slot's picker (same buildSwatchRow()/weapon section/hue slider content
-// that used to sit inline in the panel above, unchanged otherwise). Returns
-// null when nothing should be showing, so the caller (renderCustomizeModal
-// in render-worldmap.js) knows not to render a second overlay at all.
-function renderWardrobeSlotPopup(roleKey){
+// The selected slot's picker on the Wardrobe sheet (buildSwatchRow() or
+// the crew weapon section). Returns null when the slot has no picker for
+// this role, so renderWardrobeSheet() shows nothing below the strip.
+function renderWardrobeSlotPicker(roleKey){
   const sub = state.wardrobeSubcategory;
   if(!sub) return null;
   const isCaptain = roleKey==='captain';
@@ -356,25 +351,18 @@ function renderWardrobeSlotPopup(roleKey){
   const wrap = document.createElement('div');
   wrap.className = 'character-frame';
 
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.className = 'install-btn back-to-main-btn';
-  closeBtn.textContent = '← Back';
-  closeBtn.onclick = ()=>{ state.wardrobeSubcategory = null; renderAll(); };
-  wrap.appendChild(closeBtn);
-
   if(sub==='hair' && isCaptain){
     wrap.appendChild(buildSwatchRow('Hair', AVATAR.hair, wardrobe.hair, 'hair', (key)=>{
       setCrewWardrobe(roleKey, 'hair', key); renderAll();
-    }, choices));
+    }, choices, {preview:true}));
   } else if(sub==='hat'){
     wrap.appendChild(buildSwatchRow('Hat', AVATAR.hats, wardrobe.hat, 'hat', (key)=>{
       setCrewWardrobe(roleKey, 'hat', key); renderAll();
-    }, choices));
+    }, choices, {preview:true}));
   } else if(sub==='outfit'){
     wrap.appendChild(buildSwatchRow('Outfit', AVATAR.outfits, wardrobe.outfit, 'outfit', (key)=>{
       setCrewWardrobe(roleKey, 'outfit', key); renderAll();
-    }, choices));
+    }, choices, {preview:true}));
   } else if(sub==='weapon' && !isCaptain){
     wrap.appendChild(renderCrewWeaponSection(roleKey, wardrobe));
   } else {
@@ -404,45 +392,34 @@ function renderCrewWeaponSection(roleKey, wardrobe){
     return section;
   }
 
-  const row = document.createElement('div');
-  row.className = 'avatar-swatch-row';
-
-  const noneBtn = document.createElement('button');
-  noneBtn.type = 'button';
-  noneBtn.className = 'avatar-swatch' + (!wardrobe.weapon ? ' selected':'');
-  noneBtn.innerHTML = `<span class="class-icon card">✕</span><span class="avatar-swatch-label">None</span>`;
-  noneBtn.onclick = ()=>{ equipCrewWeapon(roleKey, null); renderAll(); };
-  row.appendChild(noneBtn);
-
-  Array.from(ownedKeys).forEach(key=>{
+  const items = [{key:null, label:'None'}, ...Array.from(ownedKeys).map(key=>{
     const w = WEAPON_POOL.find(wp=>wp.key===key);
-    if(!w) return;
     const foundTier = foundWeapons[key] || 0;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'avatar-swatch' + (wardrobe.weapon===key ? ' selected':'');
-    btn.innerHTML = `<span class="class-icon card">⚔</span><span class="avatar-swatch-label">${w.label}${foundTier>0 ? ` +${foundTier}` : ''}</span>`;
-    btn.onclick = ()=>{ equipCrewWeapon(roleKey, key); renderAll(); };
-    row.appendChild(btn);
-  });
-  section.appendChild(row);
+    return w && {key, label: w.label + (foundTier>0 ? ` +${foundTier}` : '')};
+  }).filter(Boolean)];
+  const picker = buildArrowPicker('Weapon', items, wardrobe.weapon || null, (key)=>{ equipCrewWeapon(roleKey, key); renderAll(); });
+  picker.querySelector('.avatar-section-title').remove(); // this section already has its title
+  section.appendChild(picker);
   return section;
 }
 
 function renderShip(){
-  const main = document.getElementById('main');
+  const main = screenRoot();
   main.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'homebase-wrap';
 
   const head = document.createElement('div');
-  head.innerHTML = `<div class="hb-title">🔨 Your Ship</div>
-    <div class="hb-sub">Build the ship from merged parts, design its flag, or manage the hold.</div>`;
+  head.innerHTML = `<div class="hb-title">🔨 Your Ship</div>`;
   wrap.appendChild(head);
   wrap.appendChild(renderNameField('Ship Name', state.shipName, 'Name your ship', (val)=>{ state.shipName = val; }));
 
+  // Fleet joins the sections once the first ship has launched.
+  const sections = [['parts','Parts'],['flag','Flag'],['hold','Hold']];
+  if(state.fleet.length>0) sections.push(['fleet',`Fleet (${state.fleet.length})`]);
+  if(!sections.some(([k])=>k===state.shipSubTab)) state.shipSubTab = 'parts';
   wrap.appendChild(renderSubtabToggle(
-    [['parts','Ship Parts'],['flag','Flag'],['supplies','Supplies']],
+    sections,
     state.shipSubTab,
     (key)=>{ state.shipSubTab = key; renderAll(); }
   ));
@@ -452,7 +429,7 @@ function renderShip(){
   divider.style.margin = '0 0 18px';
   wrap.appendChild(divider);
 
-  const pages = { parts: renderShipPartsPage, flag: renderFlagEditor, supplies: renderShipSuppliesPage };
+  const pages = { parts: renderShipPartsPage, flag: renderFlagEditor, hold: renderShipSuppliesPage, fleet: renderFleetPage };
   wrap.appendChild((pages[state.shipSubTab] || renderShipPartsPage)());
 
   main.appendChild(wrap);
@@ -460,7 +437,7 @@ function renderShip(){
 
 function renderShipSuppliesPage(){
   const wrap = document.createElement('div');
-  wrap.innerHTML = `<div class="hb-sub">Merge Supplies on the Merge Deck, then store them here — stored Supplies are what fulfill Orders out on the World Map's islands.</div>`;
+  wrap.innerHTML = `<div class="hb-sub">Supplies in the hold fill island Orders. Stow them from the Deck: tap a Supplies piece, then Stow in hold.</div>`;
 
   const grid = document.createElement('div');
   grid.className = 'hb-grid';
@@ -503,7 +480,7 @@ function renderShipPartsPage(){
   const installedCount = TRACKS.ship.classes.filter(c=>state.shipBuild[c.key]).length;
 
   const head = document.createElement('div');
-  head.innerHTML = `<div class="hb-sub">Merge Ship parts to Legendary on the Merge Deck, then install them here. ${installedCount} of 10 parts installed.</div>`;
+  head.innerHTML = `<div class="hb-sub">${installedCount} of 10 parts installed. Merge a part to Legendary on the Deck, then install it from there or here.</div>`;
   wrap.appendChild(head);
   wrap.appendChild(renderShipVisual());
 
@@ -534,7 +511,7 @@ function renderShipPartsPage(){
     const launchBtn = document.createElement('button');
     launchBtn.className = 'spawn-btn sb-ship';
     launchBtn.style.marginTop = '18px';
-    launchBtn.textContent = 'Launch Ship into the Fleet';
+    launchBtn.textContent = 'Launch ship into the Fleet';
     launchBtn.onclick = launchShip;
     wrap.appendChild(launchBtn);
   }

@@ -5,5 +5,8 @@
 let isFlagPainting = false;
 window.addEventListener('mouseup', ()=>{ isFlagPainting = false; });
 
-loadGame(); // pulls in a prior Save (header button), if one exists
+loadGame(); // pulls in the autosave, if one exists
+applyNavHash(); // a deep link like #sea/homeisland wins over the saved place
+autosaveEnabled = true;
+fitFrame();
 renderAll();

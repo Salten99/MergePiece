@@ -10,6 +10,7 @@ function spawn(track){
   const classPool = track==='crew' ? unlockedCrewClasses() : cfg.classes;
   const randomClass = classPool[Math.floor(Math.random()*classPool.length)];
   state.board[idx] = {id:++itemId, track, classKey:randomClass.key, tier:1};
+  if(state.tipStep===1) state.tipStep = 2;
   renderAll();
 }
 
@@ -83,8 +84,6 @@ function onItemDragMove(e){
     const ghost = dragState.el.cloneNode(true); // clone before .dragging, or the ghost inherits its 0.3 opacity
     dragState.el.classList.add('dragging');
     ghost.classList.add('item-drag-ghost');
-    const cashBtn = ghost.querySelector('.item-cash-btn');
-    if(cashBtn) cashBtn.remove();
     document.body.appendChild(ghost);
     dragState.ghost = ghost;
   }
@@ -124,6 +123,7 @@ function onItemDragEnd(e){
 
   if(e.type==='pointercancel'){ /* browser took the gesture — abort, never commit a move */ }
   else if(dragging && hoverIdx!==null && isValidDropTarget(idx, hoverIdx)){
+    state.selectedTile = null;
     if(!state.board[hoverIdx]){
       state.board[hoverIdx] = state.board[idx];
       state.board[idx] = null;
@@ -132,8 +132,9 @@ function onItemDragEnd(e){
       attemptMerge(idx, hoverIdx);
     }
   } else if(!dragging){
-    const item = state.board[idx];
-    if(item) toast(`${tierName(item.track, item.classKey, item.tier)} (Tier ${item.tier})`, 1800);
+    // A tap: select the tile so the Deck's tile info strip describes it.
+    state.selectedTile = state.board[idx] ? idx : null;
+    renderAll();
   }
   dragState = null;
 }
@@ -193,6 +194,7 @@ function attemptMerge(i1, i2){
     toast(msg);
   }
 
+  if(state.tipStep===0) state.tipStep = 1;
   renderAll();
 }
 
@@ -230,12 +232,12 @@ function launchShip(){
   state.fleet.push({id:++itemId, name, captain:null});
   state.shipName = ''; // next ship under construction starts unnamed
   TRACKS.ship.classes.forEach(c=>{ state.shipBuild[c.key] = false; });
-  toast('A new ship joins your fleet — the Fleet tab unlocks later in the game!', 3400);
+  toast('A new ship joins your fleet. See it under Ship › Fleet.', 3400);
   renderAll();
 }
 
 function tryUnlockNode(node){
-  if(node.needsIsland && state.islandsReady < 1){ toast('Need an unrevealed Island — reach Legendary (Tier 8) on any Merge Deck class to earn one.'); return; }
+  if(node.needsIsland && state.islandsReady < 1){ toast('Need an unrevealed Island — reach Legendary (Tier 8) with any piece on the Deck to earn one.'); return; }
   if(node.needsIsland) state.islandsReady -= 1;
   state.mapUnlocked[node.id] = true;
   if(node.unlock==='galley'){ state.galleyUnlocked = true; }

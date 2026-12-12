@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merge Piece layout council</title>
+<meta name="claude:search" content="A council report reviewing the Merge Piece pirate merge game's screens and navigation. Five advisors with different lenses proposed layouts, reviewed each other anonymously, and a chairman wrote a verdict with a proposed screen map and a Deck screen pixel budget. Reads like a design review briefing.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f1,#16130f);--card:light-dark(#fff,#211c17);--ink:light-dark(#1d1a16,#ece6dc);--mute:light-dark(#625a50,#a99f92);--line:light-dark(#e2dcd2,#3a322a);--acc:light-dark(#0d6b73,#5cc2c9);
+--c1:light-dark(#b23a3a,#e6837f);--c2:light-dark(#2d5fa8,#86aef0);--c3:light-dark(#7a4bb0,#c2a1ec);--c4:light-dark(#8a6a12,#e3c35d);--c5:light-dark(#2f7d4f,#7fd0a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:32px 18px 60px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 10px}
+h2{font-size:22px;line-height:1.25;margin:36px 0 12px}
+h3{font-size:17px;margin:20px 0 6px}
+p,li{max-width:70ch}.mute{color:var(--mute)}
+.q{border-left:4px solid var(--acc);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0}
+.verdict{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 22px 18px;margin-top:22px}
+.first{border:2px solid var(--acc);border-radius:10px;padding:12px 16px;margin-top:10px}
+.first b{color:var(--acc)}
+.map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.map>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.map h3{margin-top:0}.map ul{margin:0;padding-left:18px}
+@media(max-width:640px){.map{grid-template-columns:minmax(0,1fr)}}
+.places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
+.places div{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;font-weight:600;background:var(--bg)}
+.places small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+@media(max-width:520px){.places{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.budget{border:1px solid var(--line);border-radius:10px;overflow:hidden;max-width:380px}
+.budget div{display:flex;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--line);font-size:14px;align-items:center}
+.budget div:last-child{border-bottom:0}
+.grid{display:grid;gap:8px}
+.pos{display:grid;grid-template-columns:150px minmax(0,1fr) 90px;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:10px 12px}
+.pos .who{font-weight:700;color:var(--c)}.pos .votes{font-size:13px;color:var(--mute);text-align:right}
+@media(max-width:600px){.pos{grid-template-columns:minmax(0,1fr)}.pos .votes{text-align:left}}
+.tally{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.bar{display:flex;align-items:center;gap:8px;font-size:14px;margin:4px 0}
+.bar span{display:block;height:12px;border-radius:6px;background:var(--acc)}
+.bar.bs span{background:var(--c1)}
+@media(max-width:600px){.tally{grid-template-columns:minmax(0,1fr)}}
+details{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c,var(--acc));border-radius:8px;margin:10px 0;padding:0 14px}
+summary{cursor:pointer;padding:12px 0;font-weight:700;min-height:44px}
+summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+details[open]{padding-bottom:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+footer{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-size:14px;color:var(--mute)}
+</style></head><body><main>
+
+<h1>Merge Piece: one board, one sea, four places</h1>
+<p class="q"><b>Question:</b> review the current Merge Piece web game through the design skills (design critique, web design guidelines, accessibility review, impeccable, frontend design, Emil design engineering, game UI/UX, design system, UX copy) and propose better page layouts and page connections.</p>
+
+<section class="verdict">
+<h2>The chairman's verdict</h2>
+
+<h3>Where the council agrees</h3>
+<p>All five advisors reached the same main conclusions independently:</p>
+<ul>
+<li><b>The World Map is in the wrong place.</b> The game's loop is the Deck (make things) and the Map (spend them: Orders, recruits, bosses), but the Map is a small header button next to How to Play. When it's open, no tab is highlighted.</li>
+<li><b>Three locked tabs are dead weight.</b> Fleet, Home Island and Galley use up nav space. They look disabled but open anyway, and Galley is a stub. Each belongs somewhere else: <b>Fleet goes inside Ship</b> after the first launch, <b>Home Island becomes a node on the Map</b>, and <b>the Galley lives on Home Island</b>.</li>
+<li><b>One navigation system, not two.</b> Merge the tab bar and the header buttons into one bottom bar, and remove the "Back to Merge Deck" bars.</li>
+<li><b>The captain portrait opens a Captain sheet:</b> Character and Wardrobe, Logbook, How to Play and Settings. (The Crew card currently says "Edit from the Character tab", but there is no such tab.)</li>
+<li><b>Autosave, and remove the Save button.</b> Phones kill background tabs and apps, so manual saving loses progress.</li>
+<li><b>Fewer HUD chips.</b> Five unlabeled chips all reading "0" can't be read at a glance and won't fit 360px. Keep gold plus one context currency, and show a currency only once it has been earned.</li>
+<li><b>Make the wardrobe one sheet with slot tabs</b>, not a popup inside a popup.</li>
+<li><b>Remove developer text and essays:</b> "Dock scene art: 0 of 11 found… README.txt", "this prototype stops at…", and the explanation paragraphs at the top of the Deck and Crew.</li>
+</ul>
+
+<h3>Where the council clashes</h3>
+<ul>
+<li><b>Ship as navigation, or tabs?</b> The Expansionist wants the ship itself as the navigation: a cross-section you pan between rooms, with locked rooms shown boarded up. Four of five reviewers named this the biggest blind spot. Panning gestures would conflict with dragging tiles to merge, and it adds art and systems to build twice. The idea behind it is sound, though: the Crew bunk room already makes the game feel like a place.</li>
+<li><b>Where the Shop goes.</b> The Executor keeps it as a nav slot. The Contrarian and First Principles make it a button on the Deck. The Outsider puts it on the Map as the trading-post island, and the Expansionist puts it in a "Port" slot. The disagreement is over whether shopping is a place you visit or something you do with your gold.</li>
+<li><b>Which chips stay.</b> The options were gold, renown and combat power (Executor), gold plus one (Contrarian), and gold plus whatever matters on the current screen (First Principles). The Contrarian also points out that combat power and bounty are stats, not currencies.</li>
+</ul>
+
+<h3>Blind spots the council caught</h3>
+<ul>
+<li><b>Screen shape.</b> 360×640 at ×3 is 1080×1920 (9:16). Most phones are about 20:9 and have notches, and a 752 px-tall desktop window can't show ×3 at all. The game needs a rule for where extra height goes, how safe areas are handled, and an ×1/×2 fallback on desktop.</li>
+<li><b>The Back button.</b> Android Back, browser history and Godot's <code>ui_cancel</code> need one defined stack of places, sheets and modals. Otherwise the web and Godot versions will drift apart.</li>
+<li><b>How items leave the board.</b> Supplies fill Orders on the Map, and Legendary parts are installed on the Ship. Whether that happens by drag target, a collect tray or auto-send shapes the navigation more than the tab count does.</li>
+<li><b>The vertical budget.</b> The board takes 336 of the 640 px. No advisor split up the rest, and none left room for tapping a tile to see what it merges into.</li>
+<li><b>Badges.</b> New Orders, unlocks and the shop restock need to show up on the nav items they belong to.</li>
+<li><b>Paper-test first.</b> Try the flow as wireframes before building it twice.</li>
+</ul>
+
+<h3>The recommendation</h3>
+<p>Adopt the 4-place structure, written once as an engine-neutral spec that both the web version and Godot build from.</p>
+<div class="places"><div>Deck<small>merge board, home</small></div><div>Sea<small>map, orders, islands</small></div><div>Crew<small>bunk room and roster</small></div><div>Ship<small>parts, flag, hold, fleet</small></div></div>
+<ul>
+<li><b>The Captain sheet</b> opens from the portrait: Character and Wardrobe, Logbook, How to Play, Settings.</li>
+<li><b>The Shop is a port, opened from the gold chip.</b> The gold chip is on every screen, and spending gold is what the Shop is for. Home Port on the Sea also opens it. A restock badge goes on the gold chip.</li>
+<li><b>Home Island is a node on the Sea</b> and grows its landmarks there. The Galley stays hidden until it's real.</li>
+<li><b>Fleet is a section of Ship</b> that appears after the first launch.</li>
+<li><b>Keep the Expansionist's spirit inside each place, not as navigation:</b> the Crew bunk room, Home Island visibly building, and locked things shown as teasers in their parent place with a one-line unlock hint.</li>
+<li><b>Autosave</b> after every change, with a small "saved" cue.</li>
+</ul>
+<p>The Deck screen, with the pixel budget nobody gave:</p>
+<div class="budget">
+<div style="height:32px"><span>HUD: portrait, gold, one context chip</span><span>32</span></div>
+<div style="height:28px"><span>Orders ribbon (taps through to the island)</span><span>28</span></div>
+<div style="height:120px"><span>Board, 12 × 28 px</span><span>336</span></div>
+<div style="height:40px"><span>Tile info: name, tier, what it merges into</span><span>48</span></div>
+<div style="height:40px"><span>Spawn row, 4 buttons</span><span>56</span></div>
+<div style="height:40px"><span>Bottom nav, 4 places</span><span>56</span></div>
+<div style="height:40px" class="mute"><span>Left for margins and safe areas</span><span>84</span></div>
+</div>
+<p class="mute">The bar heights here are not to scale. The figures add up to 640.</p>
+
+<div class="first"><b>The one thing to do first:</b> write a one-page screen-flow spec. It should cover the 4 places and the Captain sheet, the Back stack, which badges go where, how items leave the board, and the Deck pixel budget above. Then make the web nav match it. Today that's mostly the two nav lists in <code>js/render-shell.js</code>.</div>
+</section>
+
+<h2>Before and after</h2>
+<div class="map">
+<div><h3>Today: 13 screens, 2 nav systems</h3><ul>
+<li>Header: Logbook, World Map, How to Play, Save</li>
+<li>Tabs: Merge Deck, Crew, Ship, Shop, Fleet 🔒, Home Island 🔒, Galley 🔒</li>
+<li>Hidden: the Character editor (behind the portrait)</li>
+<li>Ship sub-tabs: Parts, Flag, Supplies</li>
+<li>Wardrobe: a popup with a popup per slot</li>
+<li>"Back to Merge Deck" bars on 4 screens</li>
+</ul></div>
+<div><h3>Proposed: 4 places, 1 sheet</h3><ul>
+<li>Nav: Deck · Sea · Crew · Ship</li>
+<li>Sea holds Home Port (Shop), Home Island and its Galley</li>
+<li>Ship holds Parts, Flag, Hold (Supplies) and Fleet</li>
+<li>Captain sheet: Character and Wardrobe, Logbook, How to Play, Settings</li>
+<li>Gold chip opens the Shop</li>
+<li>Autosave; no Back bars</li>
+</ul></div>
+</div>
+
+<h2>How the advisors lined up</h2>
+<div class="grid" id="pos"></div>
+<div class="tally">
+<div><b>Voted strongest</b><div id="vs"></div></div>
+<div><b>Voted biggest blind spot</b><div id="vb"></div></div>
+</div>
+
+<h2>Advisor responses</h2>
+<details style="--c:var(--c1)"><summary>The Contrarian (design critique + accessibility review)</summary>
+<p><b>Fatal flaw: the World Map is in the wrong place.</b> It drives the game: it unlocks crew roles, posts Orders and drops loot. Yet it sits in the header as a utility button between Logbook and How to Play, next to Save. When it's open, no tab is highlighted. The core loop is Deck ↔ Map, and half of it has been made a side door behind a "Back to Merge Deck" bar.</p>
+<p><b>Seven tabs won't fit in 360 px.</b> That's about 51 px per label, three of them padlocks. Fleet looks locked but opens to an empty screen, and Galley is a stub. That's 43% of the nav as dead weight, and the greyed locked labels fail AA contrast.</p>
+<p><b>Cut, don't reshuffle.</b> A 4-slot bottom nav: Deck · Map · Crew · Ship. Fleet becomes a sub-tab of Ship after the first launch. Home Island becomes a node on the Map, with the Galley inside it. The Shop becomes a Deck button beside the gold chip. Logbook, How to Play and Settings go behind the captain portrait.</p>
+<p><b>Five chips is too many.</b> Combat power and bounty are stats, not currencies, so move them to Crew. The black flag thumbnail looks like a broken image.</p>
+<p><b>Every screen shows the same thing twice.</b> Crew has a bunk room and then a card grid. Ship Parts has an empty dock box with developer text, and then cards. Use one view per screen.</p>
+<p><b>The board math is tight.</b> 12 × 28 = 336 of 360 px. Orders should collapse to a badge. 28 px tiles are under the 44 pt touch minimum. Autosave, because phones kill tabs. Make the wardrobe one sheet, since popup-in-popup traps focus. Write the engine-neutral screen-flow spec first.</p>
+<p><b>Position:</b> Promote Map, cut nav to four, autosave, then port. Not before.</p></details>
+
+<details style="--c:var(--c2)"><summary>The First Principles Thinker (game UI/UX + UX copy)</summary>
+<p>The question is framed wrong. "Better layout for each page" assumes the 11 screens are real places, and most aren't. Merge Piece has a loop with two poles: <b>the Board, where you make things, and the Sea, where you spend them</b>. Everything else feeds one of those two or is the captain's profile. World Map is half the loop, yet it's a header button reached through a side trip. Meanwhile three dead tabs take nav space just to show padlocks.</p>
+<p>The 360×640 grid settles it. The 336 px board is more than half the screen, and 7 tabs, 4 header buttons and 5 chips won't fit around it. Don't shrink them. Remove the reasons they exist.</p>
+<p><b>Rebuild from the loop.</b> A bottom nav of Deck · Sea · Crew · Ship. Home Island is a node on the Sea, with the Galley as a building on it. Fleet goes inside Ship. The Shop is a port, opened from a Deck button with a restock badge or from Home Port. The captain portrait opens a Captain sheet. Remove the Save button and autosave.</p>
+<p><b>Deck, top to bottom:</b> a slim HUD, an Orders ribbon, the 336 px board, 4 spawn buttons, then the nav. Drop the explanation paragraph, which belongs in onboarding. <b>Copy:</b> show a currency only once it has been earned.</p>
+<p><b>Position:</b> Two poles, Deck and Sea, four nav places, everything else folded in. Then lay out.</p></details>
+
+<details style="--c:var(--c3)"><summary>The Expansionist (frontend design + Emil design engineering)</summary>
+<p>The best idea is already in the game, and it's hidden: the "Cramped Bunks" room on the Crew screen, where your crew stands in a space that grows as they earn ranks. <b>Make the ship itself the navigation.</b></p>
+<p>Make the 360×640 frame a ship cross-section you pan through. The Deck is the merge board, the Bunks are Crew, the Hold is Supplies, the Captain's Cabin holds Character and Logbook, and the Crow's Nest is the World Map. Every screen becomes a room, and changing screens is a camera pan: one Camera2D tween in Godot, one transform on the web.</p>
+<p><b>Locked tabs become boarded-up rooms</b> or a silhouette ship on the horizon, like the Galley door chained shut with "Needs 1 unrevealed Island" on the lock. Use a 4-slot bottom bar: Ship · Sea · Port · Captain. The HUD shows 2 chips that tap open to the rest. The Orders strip becomes a live "sea ticker" that links to the map node posting the order. Home Island's empty green oval becomes a base you watch grow. Autosave with a small quill flourish.</p>
+<p>Motion: one ease-out pan of about 280 ms, and a squash when a tile spawns.</p>
+<p><b>Position:</b> Make the ship and sea the navigation; every screen a room, every lock a teaser.</p></details>
+
+<details style="--c:var(--c4)"><summary>The Outsider (web design guidelines; saw only the screenshots)</summary>
+<p><b>On the first screen I didn't know what to do.</b> I saw an empty 12×12 grid, an Orders box saying the orders were "all filled" before I'd done anything, four buttons with nothing pointing to one, a black square with no label, and five unlabeled pills all reading "0".</p>
+<p><b>There are two navigation systems, and I couldn't tell which one I was in.</b> Logbook, World Map and How to Play open with a "Back to Merge Deck" bar while no tab is highlighted. The game says the World Map is the core, but it's the smallest button on screen.</p>
+<p><b>Dead ends.</b> The Crew card says "Edit from the Character tab", and there is no such tab. Locked tabs look disabled but open anyway. <b>Developer text shows through</b> on Ship and Galley. On the Shop, item names and Buy buttons are low-contrast over a busy painting. Logbook repeats the Crew grid.</p>
+<p><b>What I'd do instead:</b> four destinations: Deck, Map (with the Shop as its trading-post island and Home Island as your island), Crew (captain editor and roster, with Logbook ranks on each card) and Ship (with Fleet once a ship launches). Hide the Galley until it's real. Label every currency. Start the first run with a few tiles on the board and an order naming one button. Locked things should look locked and give one line on how to unlock. Shop stock should sit on solid cards.</p>
+<p><b>Position:</b> Collapse two nav systems into four destinations, fix dead-end links, remove developer text.</p></details>
+
+<details style="--c:var(--c5)"><summary>The Executor (impeccable + design system)</summary>
+<p>Navigation is already a single string: <code>renderHeaderNav()</code> and <code>renderTabs()</code> in <code>js/render-shell.js</code> just set <code>state.activeTab</code> and call <code>renderAll()</code>. Restructuring means editing two lists (about 60 lines), not rewriting screens.</p>
+<p><b>In order:</b></p>
+<ol>
+<li>Lock <code>#app</code> to 360×640 at ×3 and see what breaks.</li>
+<li>Make a 5-slot bottom nav: Deck · Map · Crew · Ship · Shop. Fleet goes on Ship, Home Island is a pin on the Map, and the Galley is inside Home Island.</li>
+<li>Delete <code>backToMainButton()</code> and where it's called.</li>
+<li>The portrait becomes the menu; add autosave on a debounce in <code>renderAll()</code>.</li>
+<li>The HUD keeps 2–3 chips.</li>
+<li>On the Deck, make the spawn buttons an icon row and the Orders a one-line strip, and cut the paragraph.</li>
+<li>On Ship, remove the debug text and the empty dock box.</li>
+<li>Make the wardrobe one sheet.</li>
+</ol>
+<p><b>Design tokens:</b> <code>styles.css</code> has 18 font sizes, including half-pixel ones, and 87 lines of raw hex against 74 <code>var()</code> uses. Collapse those to 3 type sizes on the pixel grid and a 4 px spacing scale during step 1. For Godot, port the nav map as a data file, not the DOM.</p>
+<p><b>Position:</b> Edit two nav arrays to a 5-slot bottom bar plus portrait menu; autosave; then size.</p></details>
+
+<details><summary>Peer reviews (anonymized as A–E)</summary>
+<p class="mute">Mapping: A = Executor, B = Outsider, C = Contrarian, D = Expansionist, E = First Principles.</p>
+<table><thead><tr><th>Reviewer</th><th>Strongest</th><th>Blind spot</th><th>What all five missed</th></tr></thead><tbody id="rev"></tbody></table>
+</details>
+
+<footer>11 December 2026 · An LLM Council (5 advisors, 5 anonymous peer reviewers, a chairman) on the Merge Piece web prototype's layouts and navigation, ahead of the 360×640 rework and the Godot port.</footer>
+</main>
+<script>{
+const P=[
+['The Contrarian','--c1','Promote Map, cut nav to four, autosave, then port. Not before.',3,0],
+['First Principles','--c2','Two poles, Deck and Sea, four nav places, everything else folded in.',2,0],
+['The Expansionist','--c3','Make the ship and sea the navigation; every screen a room, every lock a teaser.',0,4],
+['The Outsider','--c4','Collapse two nav systems into four destinations, fix dead ends, remove dev text.',0,1],
+['The Executor','--c5','Edit two nav arrays to a 5-slot bottom bar plus portrait menu; autosave; then size.',0,0]];
+document.getElementById('pos').innerHTML=P.map(([n,c,t,s,b])=>`<div class="pos" style="--c:var(${c})"><span class="who">${n}</span><span>${t}</span><span class="votes">${s?s+' × strongest':''}${s&&b?'<br>':''}${b?b+' × blind spot':''}</span></div>`).join('');
+const bar=(i,cls)=>P.filter(p=>p[i]).sort((a,b)=>b[i]-a[i]).map(p=>`<div class="bar ${cls}"><span style="width:${p[i]*22}%"></span>${p[0]} · ${p[i]}</div>`).join('');
+document.getElementById('vs').innerHTML=bar(3,'');document.getElementById('vb').innerHTML=bar(4,'bs');
+const R=[
+['1','E','D','The Back model (Android Back, browser history, Godot ui_cancel) and how unlocks and new Orders reach the player as badges.'],
+['2','E','D','Aspect ratio: 9:16 versus 20:9 phones and notches; the 752 px desktop window can\'t show ×3, so it needs an ×1/×2 fallback.'],
+['3','C','D','360×640 ×3 overflows the desktop window; taller phones and notch safe areas; Godot stretch mode; Back behaviour.'],
+['4','C','B','The vertical budget after the board; how items flow between screens; desktop letterboxing and Back; paper-testing before building twice.'],
+['5','C','D','Screen shape and safe areas; a tile-inspection panel; how often Orders force a Deck-to-Map trip.']];
+document.getElementById('rev').innerHTML=R.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+}</script>
+</body></html>
