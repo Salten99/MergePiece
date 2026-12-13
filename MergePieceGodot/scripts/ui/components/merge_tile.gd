@@ -43,6 +43,7 @@ var _item = null
 ## UI-only and never touching `state`).
 var selected: bool = false
 
+@onready var _icon_rect: TextureRect = %IconRect
 @onready var _letter_label: Label = %LetterLabel
 @onready var _pips_row: HBoxContainer = %PipsRow
 @onready var _cash_button: Button = %CashButton
@@ -70,6 +71,7 @@ func set_selected(val: bool) -> void:
 
 func _refresh_visual() -> void:
 	_apply_background_style()
+	_apply_icon()
 	_apply_letter()
 	_apply_pips()
 	_apply_cash_button()
@@ -102,10 +104,21 @@ func _apply_background_style() -> void:
 	add_theme_stylebox_override("focus", sb)
 
 
+## The tile's art: the tier's own icon if there is one, else the class
+## icon (ItemsData.tiered_item_icon_path). With no art, the letter shows.
+func _apply_icon() -> void:
+	_icon_rect.texture = null
+	if _item == null:
+		return
+	var path := ItemsData.tiered_item_icon_path(_item.track, _item.class_key, int(_item.tier))
+	if path != "":
+		_icon_rect.texture = load(path)
+
+
 ## Shows the class's 2-letter monogram (`cls.letter`), e.g. "CA" for
 ## Captain — mirrors `<span class="letter">${cls.letter}</span>`.
 func _apply_letter() -> void:
-	if _item == null:
+	if _item == null or _icon_rect.texture != null:
 		_letter_label.text = ""
 		return
 	var cls := _find_class(_item.track, _item.class_key)
