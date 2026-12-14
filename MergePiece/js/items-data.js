@@ -44,6 +44,9 @@ function classIconHtml(track, classKey, letter, sizeClass){
 function tieredItemIconHtml(track, classKey, tier){
   const tierSrc = `${ITEM_ICON_BASE}icon_${track}_${classKey}_${tier}.png`;
   const classSrc = `${ITEM_ICON_BASE}icon_${track}_${classKey}.png`;
-  return `<img class="item-icon" src="${tierSrc}" data-fallback="${classSrc}" alt="" onerror="if(this.dataset.fallback){const f=this.dataset.fallback; this.removeAttribute('data-fallback'); this.src=f;} else { this.remove(); }">`;
+  // The per-class fallbacks are the 24x24 pixel icons (art/generated/items,
+  // made by tools/sprites/icons.py): the `px` class draws them at their own
+  // size, uncropped, so they stay on the pixel grid.
+  return `<img class="item-icon" src="${tierSrc}" data-fallback="${classSrc}" alt="" onerror="if(this.dataset.fallback){const f=this.dataset.fallback; this.removeAttribute('data-fallback'); this.classList.add('px'); this.src=f;} else { this.remove(); }">`;
 }
 

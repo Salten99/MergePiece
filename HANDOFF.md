@@ -69,8 +69,15 @@ The GandalfHardcore licence allows commercial games and edits. It forbids redist
 - **Web: built (2026-12-11).** The game is a 360-wide portrait frame, 640–800 tall, at a whole-number zoom (`fitFrame()` in `js/render-shell.js`). Navigation lives in `NAV` and `renderAll()` (render-shell.js and render-worldmap.js), and the game autosaves (state.js). The board is 12 × 28 px tiles.
   - Sheets: Captain, Wardrobe, Port, Island, Crew member.
   - New players start with two mergeable pairs on the board and three tips.
-  - Item icons are still 404ing (`assets/items/`, not copied in yet); the letter fallback shows instead.
+  - Item icons: 11 classes have per-tier art (`icon_<track>_<class>_<tier>.png`). Every class also has its 24×24 pixel icon (`icon_<track>_<class>.png`, copied from `art/generated/items/`) as the fallback, drawn at 24 px with the `px` class. The per-tier lookup still 404s first for the other 29 classes; that's expected.
 - **Godot: not started.** Port the `NAV` table and the Back order, not the DOM.
+
+## Playtest mode (from the 2026-12-11 game-dev council)
+- The council's verdict (`council/council-report-2026-12-11-1331.html`): before any more art or porting, prove the merge → order loop is fun on web, against a pass line written before playing. Then port to Godot once.
+- Turn it on with `mergepiece_prototype.html?playtest` (it stays on until `?playtest=off`). Code: `js/playtest.js`, which wraps the game's actions and keeps its own log in `localStorage` (`mergepiece_playtest_log`), separate from the save.
+- First it asks for the pass line (an order at least every N min, at most N board jams per 30 min) and optionally starts a new game, backing the save up to `mergepiece_save_v1_backup_<time>` first. A timer pill sits on the rope under the HUD with a 😴 Bored button. At 30:00 the report opens and asks whether you still want to play.
+- The report gives pass/fail per line, orders with the wait before each, jams, bored taps and boss results, plus Copy log and Download (JSON).
+- To play on a phone: run the `mergepiece` launch entry, then open `http://<this PC's LAN IP>:8137/mergepiece_prototype.html?playtest` on the same Wi-Fi.
 
 ## Decisions
 1. Heavy and Muscular ship as generated sizes plus hand touch-ups (decided 2026-12-10). Tops need no per-item fixes, because the warp moves every layer the same way.
