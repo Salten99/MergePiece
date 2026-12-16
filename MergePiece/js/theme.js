@@ -40,7 +40,8 @@
    merge tile — tier is shown separately via the ring/pips.
    ============================================================ */
 const THEME = {
-  gridSize: 144, // 12 columns x 12 rows — ONE shared board for every track
+  gridSize: 80, // 8 columns x 10 rows (gridCols) — ONE shared board for every track
+  gridCols: 8,
   tracks: {
     crew: {
       label:'Crew', spawnLabel:'Recruit',
@@ -163,6 +164,7 @@ const THEME = {
 
 const TRACKS = THEME.tracks;
 const GRID_SIZE = THEME.gridSize;
+const GRID_COLS = THEME.gridCols;
 const MAP_NODES = THEME.mapNodes;
 const BOUNTY_LEVELS = THEME.bountyLevels;
 

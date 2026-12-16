@@ -4,10 +4,11 @@
 function starterBoard(){
   const board = Array(GRID_SIZE).fill(null);
   const supplies = TRACKS.supplies.classes[0].key;
-  board[64] = {id:1, track:'crew', classKey:'captain', tier:1};
-  board[67] = {id:2, track:'crew', classKey:'captain', tier:1};
-  board[76] = {id:3, track:'supplies', classKey:supplies, tier:1};
-  board[79] = {id:4, track:'supplies', classKey:supplies, tier:1};
+  const at = (row, col)=>row*GRID_COLS + col;
+  board[at(4,2)] = {id:1, track:'crew', classKey:'captain', tier:1};
+  board[at(4,5)] = {id:2, track:'crew', classKey:'captain', tier:1};
+  board[at(5,2)] = {id:3, track:'supplies', classKey:supplies, tier:1};
+  board[at(5,5)] = {id:4, track:'supplies', classKey:supplies, tier:1};
   return board;
 }
 
@@ -200,7 +201,19 @@ function mergeSaveIntoDefaults(savedState){
   if(s.shipSubTab==='supplies') s.shipSubTab = 'hold';
   s.seaView = 'map';
   s.selectedTile = null;
+  s.board = fitBoardToGrid(s.board);
   return s;
+}
+
+// The board shrank from 12x12 to 8x10. An old save keeps its tiles packed
+// from the top-left, highest tier first; if it held more than GRID_SIZE
+// tiles, the lowest-tier extras are dropped.
+function fitBoardToGrid(board){
+  if(Array.isArray(board) && board.length===GRID_SIZE) return board;
+  const tiles = (Array.isArray(board) ? board : []).filter(Boolean).sort((a,b)=>b.tier-a.tier);
+  const fitted = Array(GRID_SIZE).fill(null);
+  tiles.slice(0, GRID_SIZE).forEach((t,i)=>{ fitted[i] = t; });
+  return fitted;
 }
 
 function loadGame(){

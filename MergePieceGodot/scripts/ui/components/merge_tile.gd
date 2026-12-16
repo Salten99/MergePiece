@@ -1,5 +1,5 @@
 extends Button
-## MergeTile — one reusable board-slot, instanced 144x by merge_board.gd.
+## MergeTile — one reusable board-slot, instanced 80x by merge_board.gd.
 ## Ported from the `.slot` / `.item` markup built per-board-cell inside
 ## renderMergeBoard() in js/render-merge.js.
 ##

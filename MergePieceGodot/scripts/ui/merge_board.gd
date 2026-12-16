@@ -58,7 +58,7 @@ func _ready() -> void:
 	_auto_merge_button.pressed.connect(_on_auto_merge_pressed)
 	# Deferred: this screen was just add_child()'d by Main's lazy screen
 	# loader, so Godot is still finishing its entry into the tree here.
-	# _build_grid() alone adds 144 MergeTile children -- doing that
+	# _build_grid() alone adds 80 MergeTile children -- doing that
 	# synchronously inside _ready() can hit "Parent node is busy setting up
 	# children". One-frame defer (queued in order) sidesteps it.
 	_build_grid.call_deferred()
@@ -66,7 +66,7 @@ func _ready() -> void:
 
 
 func _build_grid() -> void:
-	_grid.columns = 12
+	_grid.columns = ThemeData.GRID_COLS
 	for i in range(ThemeData.GRID_SIZE):
 		var tile := MergeTileScene.instantiate()
 		tile.idx = i

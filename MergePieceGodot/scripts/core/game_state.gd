@@ -93,7 +93,7 @@ func _default_state() -> Dictionary:
 		"ship_trim": null, # currently applied hull trim color, or null for none
 		"flag": _filled_array(FlagData.FLAG_W * FlagData.FLAG_H, null), # row-major, index = row*FLAG_W+col, value = hex color or null
 		"flag_current_color": "#1A1512",
-		"board": _filled_array(ThemeData.GRID_SIZE, null), # single shared board: {id, track, class_key, tier} — GRID_SIZE assumed exposed as ThemeData.GRID_SIZE (144 = 12x12), mirroring theme.js's `const GRID_SIZE = THEME.gridSize`
+		"board": _filled_array(ThemeData.GRID_SIZE, null), # single shared board: {id, track, class_key, tier} — GRID_SIZE is ThemeData.GRID_SIZE (80 = 8x10), mirroring theme.js's `const GRID_SIZE = THEME.gridSize`
 		# permanent "best rank ever reached" per class. Crew's `captain` role is
 		# the player themselves (see player_name) rather than an NPC to recruit,
 		# so it starts already at Novice — every other crew role starts
@@ -203,6 +203,24 @@ func load_game() -> void:
 	_apply_load_migrations()
 
 
+## The board shrank from 12x12 to 8x10 (state.js fitBoardToGrid). An old
+## save keeps its tiles packed from the top-left, highest tier first; past
+## GRID_SIZE tiles, the lowest-tier extras are dropped.
+func _fit_board_to_grid(board) -> Array:
+	if board is Array and board.size() == ThemeData.GRID_SIZE:
+		return board
+	var tiles: Array = []
+	if board is Array:
+		for t in board:
+			if t != null:
+				tiles.append(t)
+	tiles.sort_custom(func(a, b): return int(a.get("tier", 0)) > int(b.get("tier", 0)))
+	var fitted := _filled_array(ThemeData.GRID_SIZE, null)
+	for i in range(mini(tiles.size(), ThemeData.GRID_SIZE)):
+		fitted[i] = tiles[i]
+	return fitted
+
+
 ## Treats a value the way JS's `!value` truthiness check would: only
 ## missing/null, `false`, `0`/`0.0` and `""` are "falsy" here — unlike JS,
 ## an empty Dictionary/Array is still truthy, so this must NOT special-case
@@ -232,6 +250,7 @@ func _apply_load_migrations() -> void:
 		state["avatar"] = {}
 	if not (state.get("world_map") is Dictionary):
 		state["world_map"] = {}
+	state["board"] = _fit_board_to_grid(state.get("board"))
 
 	if _is_falsy(state.get("crew_recruited")): # saves from before this field existed
 		state["crew_recruited"] = {"captain": true}

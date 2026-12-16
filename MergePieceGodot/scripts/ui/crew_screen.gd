@@ -233,6 +233,8 @@ func _refresh_room() -> void:
 		if cls.is_empty():
 			continue
 		var recruited: bool = bool(GameState.state.crew_recruited.get(cls.key, false))
+		if not recruited:
+			continue # only crew already found stand in the room
 		var best: int = GameState.best_ever_tier("crew", cls.key)
 		var scale: float = float(pos.get("scale", 1.0))
 		var base_w: float = 150.0 if pos.key == "captain" else 110.0
@@ -349,7 +351,8 @@ func _choices_for_customize(role_key: String) -> Dictionary:
 func _refresh_grid() -> void:
 	_clear_children(_crew_grid)
 	for c in ThemeData.TRACKS.crew.classes:
-		_crew_grid.add_child(_build_crew_card(c))
+		if GameState.state.crew_recruited.get(c.key, false): # no cards for crew not found yet
+			_crew_grid.add_child(_build_crew_card(c))
 
 
 func _build_crew_card(c: Dictionary) -> Control:

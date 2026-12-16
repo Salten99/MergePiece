@@ -8,10 +8,12 @@ function renderCrewVisual(){
   room.innerHTML = `<div class="crew-room-fallback">🚪<br>${tier.label}<br><span class="crew-room-fallback-note">Art not drawn yet</span></div>
     <img class="crew-room-bg" src="${CREW_ROOM.assetBase}${tier.file}" alt="" onerror="this.remove()">`;
 
+  // Only crew already found stand in the room; an empty berth stays empty.
   CREW_ROOM_POSITIONS.forEach(pos=>{
     const c = TRACKS.crew.classes.find(cl=>cl.key===pos.key);
     const best = bestEverTier('crew', c.key);
     const recruited = !!state.crewRecruited[c.key];
+    if(!recruited) return;
     const portrait = document.createElement('div');
     portrait.className = 'crew-room-portrait' + (recruited ? ' recruited':'') + (pos.key==='captain' ? ' captain-portrait' : '');
     portrait.style.left = pos.x+'%';
@@ -20,16 +22,13 @@ function renderCrewVisual(){
     if(recruited){
       // Show the actual character each role was built with (the captain's
       // own created look, or a recruited crew member's role-derived one —
-      // see choicesForCustomize()) standing in the room, instead of the
-      // flat class-icon badge unrecruited berths still use below.
+      // see choicesForCustomize()) standing in the room.
       const canvas = document.createElement('canvas');
       canvas.className = 'crew-room-avatar';
       portrait.appendChild(canvas);
       drawAvatarOnCanvas(canvas, choicesForCustomize(c.key));
-    } else {
-      portrait.innerHTML = classIconHtml('crew', c.key, c.letter, 'portrait');
     }
-    portrait.title = `${c.label}${recruited ? ' — '+(best ? TRACKS.crew.rankPrefixes[best-1] : 'Recruited, awaiting first merge') : ' (not recruited)'}`;
+    portrait.title = `${c.label} — ${best ? TRACKS.crew.rankPrefixes[best-1] : 'Recruited, awaiting first merge'}`;
     if(recruited){
       portrait.tabIndex = 0;
       portrait.setAttribute('role', 'button');
@@ -122,15 +121,6 @@ function renderCrew(){
   wrap.appendChild(renderRecruitCandidates());
   wrap.appendChild(renderUnclaimedFruits());
   wrap.appendChild(renderCrewVisual());
-
-  // Roles not met yet, as one line instead of a card each.
-  const missing = TRACKS.crew.classes.filter(c=>!state.crewRecruited[c.key]);
-  if(missing.length){
-    const hint = document.createElement('div');
-    hint.className = 'hint-chip';
-    hint.textContent = `Not recruited yet: ${missing.map(c=>c.label).join(', ')}. Meet them on the Sea.`;
-    wrap.appendChild(hint);
-  }
 
   main.appendChild(wrap);
 }

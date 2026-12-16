@@ -66,7 +66,7 @@ The GandalfHardcore licence allows commercial games and edits. It forbids redist
 ## Screen flow
 - **`docs/screen-flow.md` is the source of truth** for the screens and how they connect, and both the web version and Godot build from it. It defines 4 places (Deck, Sea, Crew, Ship), a Captain sheet, a single Back stack, badges, how items leave the board, the 360×640–800 scaling rules, autosave, and a file-by-file web migration checklist.
 - It comes from the 2026-12-11 layout council: `council/council-report-2026-12-11-1206.html`.
-- **Web: built (2026-12-11).** The game is a 360-wide portrait frame, 640–800 tall, at a whole-number zoom (`fitFrame()` in `js/render-shell.js`). Navigation lives in `NAV` and `renderAll()` (render-shell.js and render-worldmap.js), and the game autosaves (state.js). The board is 12 × 28 px tiles.
+- **Web: built (2026-12-11).** The game is a 360-wide portrait frame, 640–800 tall, at a whole-number zoom (`fitFrame()` in `js/render-shell.js`). Navigation lives in `NAV` and `renderAll()` (render-shell.js and render-worldmap.js), and the game autosaves (state.js). The board is 8 × 10 tiles of 44 px (council 2026-12-15).
   - Sheets: Captain, Wardrobe, Port, Island, Crew member.
   - New players start with two mergeable pairs on the board and three tips.
   - Item icons: 11 classes have per-tier art (`icon_<track>_<class>_<tier>.png`). Every class also has its 24×24 pixel icon (`icon_<track>_<class>.png`, copied from `art/generated/items/`) as the fallback, drawn at 24 px with the `px` class. The per-tier lookup still 404s first for the other 29 classes; that's expected.

@@ -44,7 +44,8 @@ extends Node
 
 ## ThemeData: all flavor/content config for Merge Piece (ported from js/theme.js).
 
-const GRID_SIZE := 144 # 12 columns x 12 rows -- ONE shared board for every track
+const GRID_COLS := 8
+const GRID_SIZE := 80 # 8 columns x 10 rows -- ONE shared board for every track
 
 const TRACKS: Dictionary = {
 	"crew": {
