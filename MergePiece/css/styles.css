@@ -124,7 +124,25 @@ header.hud{
 .hud-portrait:focus-visible, .currency-btn:focus-visible, .nav-btn:focus-visible, .sheet-back:focus-visible, .ribbon-link:focus-visible{
   outline:3px solid var(--gold-light); outline-offset:2px;
 }
-.hud-portrait.active .header-avatar{border-color:var(--gold); box-shadow:0 0 8px rgba(232,199,126,0.6);}
+.hud-portrait.active .wanted-poster{box-shadow:0 0 0 2px var(--gold), 0 0 10px rgba(232,199,126,0.6);}
+/* The Captain button: a small wanted poster of your character with your bounty. */
+.wanted-poster{
+  display:flex; flex-direction:column; align-items:center; gap:1px;
+  width:44px; padding:3px 3px 2px; border-radius:2px;
+  background:linear-gradient(160deg, #F3E6C4, #DCC594 70%, #C9AE76);
+  box-shadow:0 2px 4px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(91,67,39,0.45);
+  transform:rotate(-2deg); transition:transform .15s, box-shadow .15s;
+  color:#3A2814;
+}
+.hud-portrait:hover .wanted-poster{transform:rotate(0deg) scale(1.04);}
+.wp-title{font:800 8px/1 'Fraunces',serif; letter-spacing:0.6px;}
+.wp-face{
+  display:block; width:34px; height:34px; image-rendering:pixelated; image-rendering:crisp-edges;
+  background:#E9D9AF; outline:1px solid rgba(58,40,20,0.55);
+  transform:scaleX(-1); /* the vendor idle frame faces left; the poster faces right */
+}
+.wp-bounty{font:700 8px/1 'JetBrains Mono',monospace; white-space:nowrap;}
+.recruit-face{width:36px; height:36px; flex:none; image-rendering:pixelated; border-radius:6px; background:rgba(0,0,0,0.25); transform:scaleX(-1);}
 .hud-chips{display:flex; gap:6px; align-items:center; margin-left:auto;}
 .visually-hidden{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
 .captain-subtitle{font:600 13px 'Fraunces',serif; color:var(--gold-light); margin:0 0 10px;}
@@ -363,10 +381,8 @@ main{background:var(--wood-deck-bg); padding:8px 12px 16px; flex:1; min-height:0
   position:absolute; inset:0; width:100%; height:100%; border-radius:50%;
   object-fit:cover; image-rendering:pixelated; image-rendering:crisp-edges;
 }
-/* Class icons: drawn on the 24x24 art grid, stored at 48x48 with each pixel
-   split into 4 and the outline slimmed (tools/sprites/slim_outline.py), shown
-   in a 24px box, no circle crop. */
-.item .item-icon.px{inset:auto; width:24px; height:24px; border-radius:0; object-fit:fill;}
+/* 24x24 pixel icons: one icon pixel per base-grid pixel, no circle crop. */
+.item .item-icon.px{inset:auto; width:24px; height:24px; border-radius:0; object-fit:none;}
 .tile-info-icon img.px{width:24px; height:24px; image-rendering:pixelated;}
 
 /* class-icon: reusable icon swatch for cards (Crew/Ship/Logbook), separate
@@ -384,6 +400,9 @@ main{background:var(--wood-deck-bg); padding:8px 12px 16px; flex:1; min-height:0
   object-fit:cover; image-rendering:pixelated; image-rendering:crisp-edges;
 }
 .class-icon-fallback{position:relative; z-index:0;}
+/* Crew portraits: a crop of the character, drawn on a canvas (drawCrewFaces). */
+canvas.crew-face{image-rendering:pixelated;}
+.class-icon-face{position:absolute; inset:0; width:100%; height:100%; border-radius:inherit;}
 
 /* track ribbon colors */
 .trk-crew{background:radial-gradient(circle at 32% 28%, #E8C77E, var(--gold) 70%); border:2px solid #96721F;}

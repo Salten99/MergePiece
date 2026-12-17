@@ -11,7 +11,11 @@
 <div class="app">
   <header class="hud">
     <button type="button" class="hud-portrait" id="hudPortrait" aria-label="Captain: character, logbook, how to play, settings" title="Captain">
-      <canvas id="headerAvatarCanvas" class="header-avatar"></canvas>
+      <span class="wanted-poster" aria-hidden="true">
+        <span class="wp-title">WANTED</span>
+        <canvas id="headerAvatarCanvas" class="wp-face" width="46" height="46"></canvas>
+        <span class="wp-bounty" id="headerBounty">$0</span>
+      </span>
       <span class="badge-dot" aria-hidden="true" hidden></span>
     </button>
     <canvas id="headerFlagCanvas" class="header-flag" title="Your flag" hidden></canvas>

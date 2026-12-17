@@ -43,6 +43,10 @@ let state = {
   // player's own avatar). Lazily created — see crewWardrobeFor() in
   // crew-data.js; absent here just means "still on starter pieces."
   crewWardrobe: {},
+  // roleKey -> {build, skin, hairColor}: the body each recruit was randomly
+  // generated with when you met them (see randomCrewLook() in crew-data.js).
+  // A role missing here falls back to the look hashed from its role key.
+  crewLook: {},
   crewCustomizeKey: null, // roleKey whose wardrobe popup is open (Crew tab or Character tab), or null
   wardrobeSubcategory: null, // 'hair'|'hat'|'outfit'|'weapon'|null — which slot's own picker popup is open, nested on top of the wardrobe popup above
   shipSubTab: 'parts', // 'parts'|'flag'|'hold'|'fleet' — which section of the Ship place is showing

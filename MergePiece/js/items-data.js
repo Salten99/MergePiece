@@ -28,7 +28,15 @@ function classRankLabel(track, classKey, tier){
    nothing looks broken while art is still being made.
    ============================================================ */
 const ITEM_ICON_BASE = 'assets/items/';
+// Crew have no icon files: their portrait is drawn from the character itself
+// (drawPortraitOnCanvas in avatar-data.js), filled in after each render by
+// drawCrewFaces().
+function crewFaceHtml(roleKey, cls, candidateId){
+  const who = candidateId!=null ? `data-candidate="${candidateId}"` : `data-role="${roleKey}"`;
+  return `<canvas class="${cls} crew-face" ${who} width="46" height="46" aria-hidden="true"></canvas>`;
+}
 function classIconHtml(track, classKey, letter, sizeClass){
+  if(track==='crew') return `<span class="class-icon ${sizeClass}">${crewFaceHtml(classKey, 'class-icon-face')}</span>`;
   const src = `${ITEM_ICON_BASE}icon_${track}_${classKey}.png`;
   return `<span class="class-icon ${sizeClass}">
     <img src="${src}" alt="" onerror="this.remove()">
@@ -42,12 +50,12 @@ function classIconHtml(track, classKey, letter, sizeClass){
 // per-class file any other class may have, then disappearing quietly like
 // classIconHtml() above if neither exists.
 function tieredItemIconHtml(track, classKey, tier){
+  if(track==='crew') return crewFaceHtml(classKey, 'item-icon');
   const tierSrc = `${ITEM_ICON_BASE}icon_${track}_${classKey}_${tier}.png`;
   const classSrc = `${ITEM_ICON_BASE}icon_${track}_${classKey}.png`;
-  // The per-class fallbacks are the 24x24 pixel icons, stored at 48x48 with
-  // slimmed outlines by tools/sprites/slim_outline.py (art/generated/items,
-  // made by tools/sprites/icons.py): the `px` class draws them in a 24px box,
-  // uncropped, so they stay on the pixel grid.
+  // The per-class fallbacks are the 24x24 pixel icons (art/generated/items,
+  // made by tools/sprites/icons.py): the `px` class draws them at their own
+  // size, uncropped, so they stay on the pixel grid.
   return `<img class="item-icon" src="${tierSrc}" data-fallback="${classSrc}" alt="" onerror="if(this.dataset.fallback){const f=this.dataset.fallback; this.removeAttribute('data-fallback'); this.classList.add('px'); this.src=f;} else { this.remove(); }">`;
 }
 

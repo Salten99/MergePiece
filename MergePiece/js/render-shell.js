@@ -160,6 +160,12 @@ function navBadges(){
 }
 
 /* ---------------- HUD ---------------- */
+// 1234 -> 1.2k, 3400000 -> 3.4M: short enough for the wanted poster.
+function compactNumber(n){
+  if(n>=1e6) return (n/1e6).toFixed(n<1e7?1:0).replace(/\.0$/,'')+'M';
+  if(n>=1e3) return (n/1e3).toFixed(n<1e4?1:0).replace(/\.0$/,'')+'k';
+  return String(n);
+}
 // Gold is always shown (and opens the Port); one more chip follows the
 // current place. A currency chip appears only once it has ever been above 0.
 const HUD_CHIPS = {
@@ -198,7 +204,9 @@ function renderHeader(){
   const newPieces = newWardrobePieces();
   portrait.querySelector('.badge-dot').hidden = !newPieces;
   portrait.setAttribute('aria-label', 'Captain: character, wardrobe, logbook, how to play, settings' + (newPieces ? ' (new wardrobe pieces)' : ''));
-  drawAvatarOnCanvas(document.getElementById('headerAvatarCanvas'), captainAvatarChoices());
+  // The Captain button is your wanted poster: your face and your bounty.
+  drawPortraitOnCanvas(document.getElementById('headerAvatarCanvas'), captainAvatarChoices());
+  document.getElementById('headerBounty').textContent = '$' + compactNumber(state.bounty||0);
 
   // An empty flag would draw as a black square — only show it once painted.
   const flagCanvas = document.getElementById('headerFlagCanvas');

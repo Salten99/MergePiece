@@ -350,6 +350,43 @@ function splitSlimOutline(img){
   return c;
 }
 
+/* ---------------- crew portraits ---------------- */
+// Crew portraits (merge chips, Logbook cards) are a head-and-shoulders crop
+// of the character itself, not separate art. The crop's top follows the
+// bare head (no hat, no weapon), so every body shape frames the same way
+// and a tall hat just rises into the margin above.
+const PORTRAIT_SIDE = 46;       // composite pixels (2 per art pixel), so about 23 art pixels square
+const PORTRAIT_HEADROOM = 7;    // composite pixels of room above the bare head, for hats
+const portraitTopCache = new WeakMap();
+function opaqueTop(c){
+  if(portraitTopCache.has(c)) return portraitTopCache.get(c);
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let top = 0;
+  for(let k=3; k<d.length; k+=4) if(d[k]){ top = Math.floor((k>>2) / c.width); break; }
+  portraitTopCache.set(c, top);
+  return top;
+}
+function drawPortraitOnCanvas(canvas, choices){
+  const S = PORTRAIT_SIDE;
+  canvas.width = S; canvas.height = S;
+  const comp = avatarComposite(choices);
+  const bare = avatarComposite({ ...choices, hat:'none', weapon:null });
+  if(!comp || !bare) return false; // sheets still loading; queueAvatarRender() redraws
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const sy = Math.max(0, opaqueTop(bare) - PORTRAIT_HEADROOM);
+  ctx.drawImage(comp, Math.round((comp.width - S)/2), sy, S, S, 0, 0, S, S);
+  return true;
+}
+// Fill every crew portrait canvas the last render left (see crewFaceHtml in items-data.js).
+function drawCrewFaces(root=document){
+  root.querySelectorAll('canvas.crew-face[data-role]').forEach(c=>drawPortraitOnCanvas(c, choicesForCustomize(c.dataset.role)));
+  root.querySelectorAll('canvas.crew-face[data-candidate]').forEach(c=>{
+    const cand = state.recruitCandidates.find(x=>String(x.id)===c.dataset.candidate);
+    if(cand) drawPortraitOnCanvas(c, candidateChoices(cand));
+  });
+}
+
 // Every file the avatar can draw, for the Character tab's art status list.
 function allAvatarFiles(){
   const files = new Set();

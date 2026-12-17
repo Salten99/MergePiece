@@ -255,7 +255,7 @@ function choicesForCustomize(roleKey){
   const base = isCaptain ? { build: state.avatar.build, skin: state.avatar.skin } : crewAppearanceBase(roleKey);
   const wardrobe = crewWardrobeFor(roleKey);
   return { ...base, ...wardrobe, heightScale:1,
-    hairColor: isCaptain ? state.avatar.hairColor : null };
+    hairColor: isCaptain ? state.avatar.hairColor : (base.hairColor ?? null) };
 }
 
 // Body Type, Height, and Hair Color are already captain-only (no crew UI

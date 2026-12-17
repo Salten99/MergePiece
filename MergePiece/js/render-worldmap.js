@@ -517,6 +517,7 @@ function renderAll(){
   renderSheet();
   renderBottomNav();
   syncNav();
+  drawCrewFaces();
   scheduleSave();
 }
 

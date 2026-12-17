@@ -57,11 +57,30 @@ function currentCrewRoomTier(){
 // from whatever's unlocked account-wide, same gate as the player's own
 // avatar (isAvatarOptionUnlocked in state.js).
 function crewAppearanceBase(roleKey){
+  const look = state.crewLook && state.crewLook[roleKey];
+  if(look) return look;
   let hash = 0;
   for(let i=0;i<roleKey.length;i++){ hash = (hash*31 + roleKey.charCodeAt(i)) >>> 0; }
   const build = AVATAR.builds[hash % AVATAR.builds.length].key;
   const skin = AVATAR.skins[(hash >>> 4) % AVATAR.skins.length].key;
   return { build, skin };
+}
+
+// A recruit's body, rolled once when you meet them: any sex and body shape,
+// any skin tone, and either their hair's own colour or a random one.
+function randomCrewLook(){
+  const pick = arr=>arr[Math.floor(Math.random()*arr.length)];
+  return {
+    build: pick(AVATAR.builds).key,
+    skin: pick(AVATAR.skins).key,
+    hairColor: Math.random()<0.35 ? null : Math.floor(Math.random()*101),
+  };
+}
+
+// The full look for a recruit candidate who hasn't joined yet (their own
+// rolled body and clothes), for their portrait in Recruits Waiting.
+function candidateChoices(c){
+  return { ...(c.look || crewAppearanceBase(c.roleKey)), ...(c.wardrobe || CREW_STARTER_WARDROBE), weapon: c.weaponKey || null, heightScale:1 };
 }
 
 // weapon/weaponTier are the CURRENTLY equipped weapon (null = unarmed) and

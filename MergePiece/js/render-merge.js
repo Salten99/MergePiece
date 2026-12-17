@@ -221,7 +221,7 @@ function renderRecruitCandidates(){
   state.recruitCandidates.forEach(c=>{
     const row = document.createElement('div');
     row.className = 'shop-row';
-    row.innerHTML = `<span class="shop-item-name">${c.name}</span><span class="shop-item-source">${c.roleLabel} · met on ${c.source} · 💰 ${fmt(c.bounty||0)} Bounty</span>`;
+    row.innerHTML = `${crewFaceHtml(c.roleKey, 'recruit-face', c.id)}<span class="shop-item-name">${c.name}</span><span class="shop-item-source">${c.roleLabel} · met on ${c.source} · 💰 ${fmt(c.bounty||0)} Bounty</span>`;
     const recruitBtn = document.createElement('button');
     recruitBtn.className = 'install-btn';
     recruitBtn.textContent = 'Recruit';

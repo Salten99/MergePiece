@@ -145,6 +145,7 @@ function allyToCandidate(island){
   }
   // Every recruit shows up already dressed in something of their own —
   // see recruitCandidate() for how joining shares it with the whole crew.
+  candidate.look = randomCrewLook();
   candidate.wardrobe = {
     hair: randomWardrobeKey(AVATAR.hair),
     hat: randomWardrobeKey(AVATAR.hats),
@@ -570,6 +571,10 @@ function recruitCandidate(candidateId){
   // They arrive already dressed in their own outfit (see allyToCandidate())
   // — wearing it themselves right away, and unlocking anything about it
   // that was still locked for the whole crew (and the Captain) to wear too.
+  // Their randomly rolled body comes with them (see randomCrewLook()), so
+  // their portrait and character match the person you met.
+  if(candidate.look) state.crewLook[candidate.roleKey] = candidate.look;
+
   let wardrobeNote = '';
   if(candidate.wardrobe){
     state.crewWardrobe[candidate.roleKey] = { ...crewWardrobeFor(candidate.roleKey), ...candidate.wardrobe };
