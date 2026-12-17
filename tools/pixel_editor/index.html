@@ -6,8 +6,9 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
 h1{font-size:16px;margin:0 8px 0 0}
-main{display:grid;grid-template-columns:210px minmax(0,1fr) 250px;gap:12px;padding:12px}
-@media(max-width:1000px){main{grid-template-columns:200px minmax(0,1fr)}aside.right{grid-column:1/-1}}
+main{display:grid;grid-template-columns:210px minmax(0,1fr) 220px 330px;gap:12px;padding:12px}
+@media(max-width:1350px){main{grid-template-columns:200px minmax(0,1fr) 300px}aside.right{grid-column:1/3;grid-row:2}}
+@media(max-width:900px){main{grid-template-columns:200px minmax(0,1fr)}aside.right,aside.sprites{grid-column:1/-1;grid-row:auto}}
 .panel{background:var(--panel);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:10px;align-self:start}
 fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px}
 legend{color:var(--mute);font-size:11px;padding:0 4px}
@@ -37,6 +38,31 @@ label{display:flex;gap:6px;align-items:center;color:var(--mute)}
 .prev{border-radius:8px;display:grid;place-items:center;padding:8px;min-height:80px;background:repeating-conic-gradient(#3b3b45 0 25%,#4a4a55 0 50%) 0 0/16px 16px}
 .prev canvas{image-rendering:pixelated}
 p.help{color:var(--mute);margin:0;font-size:12px}
+/* sprite list */
+aside.sprites{position:sticky;top:12px;height:calc(100vh - 80px);min-height:360px;gap:8px}
+@media(max-width:1350px){aside.sprites{grid-row:1/3;grid-column:3}}
+@media(max-width:900px){aside.sprites{position:static;height:70vh}}
+.sphead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sphead strong{font-size:14px}#spcount{color:var(--mute);font-variant-numeric:tabular-nums}
+#spprog{width:100%;height:8px;accent-color:var(--acc)}
+.sprow{display:flex;gap:6px;align-items:center}.sprow select{flex:1}#spq{width:100%}
+#splist{flex:1;overflow-y:auto;margin:0 -4px;padding:0 4px;scrollbar-gutter:stable}
+#splist details{border-top:1px solid var(--line)}
+#splist summary{cursor:pointer;padding:7px 2px;font-weight:600;display:flex;gap:6px;align-items:center;position:sticky;top:0;background:var(--panel);z-index:1}
+#splist summary .n{margin-left:auto;color:var(--mute);font-weight:400;font-variant-numeric:tabular-nums}
+#splist summary .n.all{color:#7cc56b}
+#splist h4{margin:8px 0 3px;font-size:11px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between}
+.sp{display:grid;grid-template-columns:18px 30px minmax(0,1fr) 8px;gap:6px;align-items:center;padding:3px 4px;border-radius:6px;cursor:pointer}
+.sp:hover{background:#3a2a31}.sp.cur{background:#4a3640;box-shadow:inset 2px 0 0 var(--acc)}
+.sp input{margin:0;accent-color:#7cc56b;width:16px;height:16px;cursor:pointer}
+.sp .th{width:30px;height:30px;border-radius:4px;display:grid;place-items:center;font-size:15px;color:var(--mute);overflow:hidden;
+  background:repeating-conic-gradient(#3b3b45 0 25%,#4a4a55 0 50%) 0 0/8px 8px;image-rendering:pixelated}
+.sp .th img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.sp .th.sheet{background-size:1000% 700%,8px 8px;background-repeat:no-repeat,repeat}
+.sp .nm{min-width:0;line-height:1.25}.sp .nm small{display:block;color:var(--mute);font:10px ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp.done .nm>span{color:var(--mute);text-decoration:line-through}
+.dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%}.dot.file{background:#7cc56b}.dot.missing{background:var(--warn)}.dot.idea{background:none;border:1px solid var(--mute)}
+.splegend{color:var(--mute);font-size:11px;display:flex;gap:10px;flex-wrap:wrap}.splegend span{display:flex;gap:4px;align-items:center}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:340px}
 dialog::backdrop{background:#0008}
 dialog h2{font-size:15px;margin:0 0 10px}
@@ -106,6 +132,18 @@ dialog .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   <p class="help">Keys: arrows or [ ] change frame, ↑ ↓ change row, + − 0 zoom, Ctrl+scroll zooms at the cursor, middle-drag pans, Ctrl+Z / Ctrl+Y undo and redo, Ctrl+C / Ctrl+V copy and paste a frame.</p>
   <p class="help">Each row is one animation. A row's frame count is its last non-empty frame, so empty frames at the end of a row are dropped when you reopen the file.</p>
 </aside>
+<aside class="panel sprites" aria-label="Game sprites">
+  <div class="sphead"><strong>Game sprites</strong><span id="spcount">Loading…</span></div>
+  <progress id="spprog" value="0" max="1"></progress>
+  <input type="text" id="spq" placeholder="Search sprites…" aria-label="Search sprites">
+  <div class="sprow">
+    <select id="spshow" aria-label="Show"><option value="all">All sprites</option><option value="todo">Not done</option><option value="done">Done</option><option value="file">Has a file</option><option value="missing">Game slot, no file yet</option><option value="idea">Placeholder in game (no slot yet)</option></select>
+    <button id="spexp" type="button">Expand</button>
+  </div>
+  <div class="splegend"><span><i class="dot file"></i>file exists</span><span><i class="dot missing"></i>game looks for it, missing</span><span><i class="dot idea"></i>emoji/text placeholder now</span></div>
+  <div id="splist"></div>
+  <p class="help">Click a sprite to open it (a missing one opens as a new sheet at that path, so Save creates it). Tick the box when it's done.</p>
+</aside>
 </main>
 
 <dialog id="dnew"><form method="dialog">
@@ -137,6 +175,7 @@ dialog .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   <div class="row"><button value="ok" id="saok">Save</button><button value="cancel" formnovalidate>Cancel</button></div>
 </form></dialog>
 
+<script src="sprites.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const ed=$('ed'),ex=ed.getContext('2d'),box=document.querySelector('.canvasbox');
@@ -156,9 +195,9 @@ const empty=d=>{for(let i=3;i<d.data.length;i+=4)if(d.data[i])return false;retur
 function toCanvas(d){const c=document.createElement('canvas');c.width=d.width;c.height=d.height;c.getContext('2d').putImageData(d,0,0);return c}
 
 // ---------- documents ----------
-function setDoc(d){doc=d;undoS=[];redoS=[];st.r=0;st.c=0;$('file').textContent=d.path||'(not saved yet)';
+function setDoc(d){doc=d;undoS=[];redoS=[];st.r=0;st.c=0;$('file').textContent=d.path||'(not saved yet)';renderSprites();
   requestAnimationFrame(()=>{fit();refresh()})}
-function newDoc(fw,fh,n,rows){doc={fw,fh};setDoc({fw,fh,path:null,dirty:false,frames:Array.from({length:rows},()=>Array.from({length:n},blank))})}
+function newDoc(fw,fh,n,rows,path=null){doc={fw,fh};setDoc({fw,fh,path,dirty:false,frames:Array.from({length:rows},()=>Array.from({length:n},blank))})}
 function fromImage(img,fw,fh,path){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);
   const cols=Math.max(1,Math.floor(img.width/fw)),rows=Math.max(1,Math.floor(img.height/fh)),frames=[];
   for(let r=0;r<rows;r++){const row=[];for(let k=0;k<cols;k++)row.push(x.getImageData(k*fw,r*fh,fw,fh));
@@ -195,7 +234,7 @@ function swatch(h,onRemove){const b=document.createElement('button');b.className
   b.onclick=()=>{setColor(rgb(h));if(st.tool=='erase'||st.tool=='pick')setTool('pencil')};
   b.oncontextmenu=e=>{e.preventDefault();onRemove?.()};return b}
 function rows(){const s=$('row');s.innerHTML=doc.frames.map((r,i)=>`<option value="${i}">Row ${i+1} (${r.length} frame${r.length>1?'s':''})</option>`).join('');s.value=st.r}
-function status(msg,warn){$('status').textContent=msg??(doc?.dirty?'Unsaved changes':'');$('status').className=warn||(msg==null&&doc?.dirty)?'warn':''}
+function status(msg,warn){$('status').textContent=msg??(doc?.dirty?'Unsaved changes':doc?.note||'');$('status').className=warn||(msg==null&&doc?.dirty)?'warn':''}
 function refresh(){if(!doc)return;st.r=Math.min(st.r,doc.frames.length-1);st.c=Math.min(st.c,doc.frames[st.r].length-1);
   rows();draw();strip();used();
   $('fpos').textContent=`${st.c+1} / ${doc.frames[st.r].length}`;
@@ -346,8 +385,9 @@ async function refreshServer(){try{const r=await fetch('/api/list');server=r.ok?
   $('rootnote').textContent=server?`Files from ${server.root}`:''}
 async function writeTo(path){const r=await fetch(fileURL(path),{method:'PUT',headers:{'Content-Type':'image/png'},body:await sheetBlob()});
   if(!r.ok){status(`Could not save ${path}: ${r.status} ${r.statusText}`,true);return false}
-  doc.path=path;doc.dirty=false;$('file').textContent=path;status('Saved');
+  doc.path=path;doc.dirty=false;doc.note='';$('file').textContent=path;status('Saved');
   if(server&&!server.files.includes(path))server.files.push(path);
+  renderSprites();
   localStorage.setItem('pixel-editor:last',JSON.stringify({path,fw:doc.fw,fh:doc.fh}));return true}
 async function save(){if(!doc)return;if(!server)await refreshServer();if(!server){download();return}
   if(doc.path)return writeTo(doc.path);saveAs()}
@@ -360,6 +400,58 @@ function download(){if(!doc)return;sheetCanvas().toBlob(b=>{const a=document.cre
   a.download=(doc.path||'sprite.png').split('/').pop();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);status('Downloaded '+a.download)})}
 $('save').onclick=save;$('saveas').onclick=saveAs;$('download').onclick=download;
 addEventListener('beforeunload',e=>{if(doc?.dirty){e.preventDefault();e.returnValue=''}});
+
+// ---------- sprite list (data in sprites.js) ----------
+let sprites=[],checks={},spOpen=new Set(JSON.parse(localStorage.getItem('pixel-editor:spopen')||'[]'));
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const spState=e=>e.kind=='idea'&&!hasFile(e)?'idea':hasFile(e)?'file':'missing';
+const hasFile=e=>!!server?.files.includes(e.path);
+async function loadChecks(){try{const r=await fetch('/api/checklist');if(r.ok){checks=await r.json();return}}catch{}
+  checks=JSON.parse(localStorage.getItem('pixel-editor:checks')||'{}')}
+let checkTimer;
+function saveChecks(){localStorage.setItem('pixel-editor:checks',JSON.stringify(checks));clearTimeout(checkTimer);
+  checkTimer=setTimeout(()=>fetch('/api/checklist',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(checks)})
+    .then(r=>{if(!r.ok)status('Could not save the checklist: '+r.status,true)}).catch(()=>status('Checklist saved in this browser only (no server)',true)),300)}
+function spMatch(e){const q=$('spq').value.trim().toLowerCase(),show=$('spshow').value,done=!!checks[e.id]?.done;
+  if(q&&!`${e.label} ${e.path} ${e.sub} ${e.group}`.toLowerCase().includes(q))return false;
+  return show=='all'||show=='todo'&&!done||show=='done'&&done||show==spState(e)}
+function thumb(e){const s=spState(e);if(s!='file')return`<span class="th">${esc(e.ph||'')}</span>`;
+  const u=fileURL(e.path);return e.fw==80&&e.fh==64?`<span class="th sheet" style="background-image:url('${u}'),repeating-conic-gradient(#3b3b45 0 25%,#4a4a55 0 50%)"></span>`
+    :`<span class="th"><img loading="lazy" src="${u}" alt=""></span>`}
+function renderSprites(){const el=$('splist');if(!el||!sprites.length)return;
+  const top=el.scrollTop,done=sprites.filter(e=>checks[e.id]?.done).length,q=$('spq').value.trim()||$('spshow').value!='all';
+  $('spcount').textContent=`${done} / ${sprites.length} done`;$('spprog').max=sprites.length;$('spprog').value=done;
+  const groups=new Map();for(const e of sprites){if(!groups.has(e.group))groups.set(e.group,new Map());const g=groups.get(e.group);if(!g.has(e.sub))g.set(e.sub,[]);g.get(e.sub).push(e)}
+  const order=[...groups.keys()].sort((a,b)=>(GROUP_ORDER.indexOf(a)+99)%99-(GROUP_ORDER.indexOf(b)+99)%99);
+  let html='';
+  for(const g of order){const subs=groups.get(g),all=[...subs.values()].flat(),shown=all.filter(spMatch);if(!shown.length)continue;
+    const gd=all.filter(e=>checks[e.id]?.done).length;
+    html+=`<details data-g="${esc(g)}"${spOpen.has(g)||q?' open':''}><summary>${esc(g)}<span class="n${gd==all.length?' all':''}">${gd} / ${all.length}</span></summary>`;
+    for(const[sub,list]of subs){const vis=list.filter(spMatch);if(!vis.length)continue;
+      html+=`<h4><span>${esc(sub)}</span><span>${list.filter(e=>checks[e.id]?.done).length} / ${list.length}</span></h4>`;
+      for(const e of vis){const d=!!checks[e.id]?.done,s=spState(e);
+        html+=`<div class="sp${d?' done':''}${doc?.path==e.path?' cur':''}" data-id="${esc(e.id)}" title="${esc(e.path)}">`+
+          `<input type="checkbox"${d?' checked':''} aria-label="Done: ${esc(e.label)}">${thumb(e)}`+
+          `<span class="nm"><span>${esc(e.label)}</span><small>${esc(e.path.replace(/^MergePiece\/assets\//,''))}</small></span><i class="dot ${s}" title="${{file:'File exists',missing:'The game looks for this file; it is missing',idea:'The game shows an emoji or text here now'}[s]}"></i></div>`}}
+    html+='</details>'}
+  el.innerHTML=html||'<p class="help">Nothing matches.</p>';el.scrollTop=top}
+async function openSprite(e){if(doc?.dirty&&!confirmDiscard())return;
+  if(hasFile(e)){const img=new Image();img.onload=()=>{const fw=e.fw||img.width,fh=e.fh||img.height;fromImage(img,fw,fh,e.path);
+      localStorage.setItem('pixel-editor:last',JSON.stringify({path:e.path,fw,fh}))};
+    img.onerror=()=>status('Could not read '+e.path,true);img.src=fileURL(e.path);return}
+  const[w,h]=e.size||[32,32],fw=e.fw||w,fh=e.fh||h;
+  newDoc(fw,fh,Math.max(1,Math.round(w/fw)),Math.max(1,Math.round(h/fh)),e.path);
+  doc.note=`New sheet ${w}×${h}. Save creates it`+(e.kind=='idea'?' (the game does not load this file yet)':'');status()}
+$('splist').addEventListener('click',ev=>{const row=ev.target.closest('.sp');if(!row)return;const e=sprites.find(x=>x.id==row.dataset.id);if(!e)return;
+  if(ev.target.type=='checkbox'){if(ev.target.checked)checks[e.id]={done:true,at:new Date().toISOString()};else delete checks[e.id];saveChecks();renderSprites();return}
+  openSprite(e)});
+$('splist').addEventListener('toggle',ev=>{const d=ev.target;if(d.tagName!='DETAILS'||$('spq').value.trim()||$('spshow').value!='all')return;
+  d.open?spOpen.add(d.dataset.g):spOpen.delete(d.dataset.g);localStorage.setItem('pixel-editor:spopen',JSON.stringify([...spOpen]))},true);
+$('spq').oninput=renderSprites;$('spshow').onchange=renderSprites;
+$('spexp').onclick=()=>{const any=document.querySelector('#splist details:not([open])');document.querySelectorAll('#splist details').forEach(d=>d.open=!!any);$('spexp').textContent=any?'Collapse':'Expand'};
+async function initSprites(){if(!server){$('spcount').textContent='';$('splist').innerHTML='<p class="help">Run tools/pixel_editor/server.py to see the game\'s sprites here.</p>';return}
+  try{await loadChecks();sprites=await loadGameSprites();renderSprites()}
+  catch(err){$('spcount').textContent='';$('splist').innerHTML=`<p class="note warn">Could not read the game's data files: ${esc(err.message||err)}</p>`}}
 
 // ---------- keys ----------
 addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;
@@ -386,6 +478,7 @@ setColor(st.color);setTool('pencil');palette();
   if(server&&last?.path&&server.files.includes(last.path)){const img=new Image();img.onload=()=>fromImage(img,last.fw,last.fh,last.path);
     img.onerror=()=>newDoc(32,32,4,1);img.src=fileURL(last.path)}
   else newDoc(32,32,4,1);
+  initSprites();
   addEventListener('resize',()=>draw())})();
 </script>
 </body></html>
