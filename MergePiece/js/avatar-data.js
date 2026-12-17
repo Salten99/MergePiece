@@ -293,11 +293,60 @@ function avatarComposite(choices){
       o[k] = to ? to[0] : d[k]; o[k+1] = to ? to[1] : d[k+1]; o[k+2] = to ? to[2] : d[k+2]; o[k+3] = 255;
     }
   }
-  const c = document.createElement('canvas');
-  c.width = AVATAR_CROP.w; c.height = AVATAR_CROP.h;
-  c.getContext('2d').putImageData(out, -AVATAR_CROP.x, -AVATAR_CROP.y);
+  const crop = document.createElement('canvas');
+  crop.width = AVATAR_CROP.w; crop.height = AVATAR_CROP.h;
+  const cctx = crop.getContext('2d');
+  cctx.putImageData(out, -AVATAR_CROP.x, -AVATAR_CROP.y);
+  const c = splitSlimOutline(cctx.getImageData(0, 0, AVATAR_CROP.w, AVATAR_CROP.h));
   if(avatarCompositeCache.size > 400) avatarCompositeCache.clear();
   avatarCompositeCache.set(key, c);
+  return c;
+}
+
+// The composite is drawn at AVATAR_RES x the art grid: each pixel is split
+// into 4 (Scale2x, which also smooths diagonal steps), then the vendor's
+// 1-pixel outline, now 2 sub-pixels thick, is cut to 1 sub-pixel. Only the
+// near-black outline colour is touched; wider dark areas (boots, hair) stay.
+const AVATAR_RES = 2;
+const OUTLINE_MAX_LUM = 35; // the vendor outline is #13131c
+function splitSlimOutline(img){
+  const w = img.width, h = img.height, p = img.data;
+  const W = w*2, H = h*2;
+  const big = new Uint32Array(W*H), src = new Uint32Array(p.buffer.slice(0));
+  const at = (x,y)=>src[Math.min(Math.max(y,0),h-1)*w + Math.min(Math.max(x,0),w-1)];
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const E = src[y*w+x], B = at(x,y-1), D = at(x-1,y), F = at(x+1,y), Hh = at(x,y+1);
+    let e0=E, e1=E, e2=E, e3=E;
+    if(B!==Hh && D!==F){
+      if(D===B) e0 = D;
+      if(B===F) e1 = F;
+      if(D===Hh) e2 = D;
+      if(Hh===F) e3 = F;
+    }
+    const k = 2*y*W + 2*x;
+    big[k]=e0; big[k+1]=e1; big[k+W]=e2; big[k+W+1]=e3;
+  }
+  const bytes = new Uint8ClampedArray(big.buffer);
+  const isInk = i=>{
+    const j = i*4;
+    return bytes[j+3]>0 && 0.3*bytes[j] + 0.59*bytes[j+1] + 0.11*bytes[j+2] < OUTLINE_MAX_LUM;
+  };
+  const ink = new Uint8Array(W*H);
+  for(let i=0;i<W*H;i++) ink[i] = isInk(i) ? 1 : 0;
+  const slim = big.slice();
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const i = y*W + x;
+    if(!ink[i]) continue;
+    // A run of ink exactly 2 sub-pixels wide (across x, then y): its left/top
+    // sub-pixel takes the colour before it (transparent at the sprite's edge).
+    if(x>=1 && x+2<=W && !ink[i-1] && ink[i+1] && (x+2===W || !ink[i+2])){ slim[i] = big[i-1]; continue; }
+    if(x===0 && ink[i+1] && !ink[i+2]){ slim[i] = 0; continue; }
+    if(y>=1 && y+2<=H && !ink[i-W] && ink[i+W] && (y+2===H || !ink[i+2*W])){ slim[i] = big[i-W]; continue; }
+    if(y===0 && ink[i+W] && !ink[i+2*W]) slim[i] = 0;
+  }
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(slim.buffer), W, H), 0, 0);
   return c;
 }
 
@@ -322,11 +371,11 @@ function drawAvatarOnCanvas(canvas, choices){
   const heightScale = choices.heightScale || 1;
   const dw = Math.max(1, Math.round(w * heightScale));
   const dh = Math.max(1, Math.round(h * heightScale));
-  canvas.width = dw;
-  canvas.height = dh;
+  canvas.width = dw * AVATAR_RES;
+  canvas.height = dh * AVATAR_RES;
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, dw, dh);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   // The big preview canvases sit inside a fixed-size .avatar-canvas-frame —
   // scale the canvas's on-screen (CSS) size so it hints at the chosen
@@ -347,5 +396,5 @@ function drawAvatarOnCanvas(canvas, choices){
   }
 
   const comp = avatarComposite(choices);
-  if(comp) ctx.drawImage(comp, 0, 0, w, h, 0, 0, dw, dh);
+  if(comp) ctx.drawImage(comp, 0, 0, w*AVATAR_RES, h*AVATAR_RES, 0, 0, canvas.width, canvas.height);
 }
