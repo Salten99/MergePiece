@@ -270,12 +270,6 @@ const ISLAND_NAME_POOL = [
   'Cael Marrow','Hearthfell','Brindlemoor','Kestrel Reach',
 ];
 
-function hashString(str){
-  let hash = 0;
-  for(let i=0;i<str.length;i++){ hash = (hash*31 + str.charCodeAt(i)) >>> 0; }
-  return hash;
-}
-
 // Shared name-pool data for both the recruitable crew an island's story
 // ally draws from and the generated villain names below — moved up here
 // (rather than living next to the old random-encounter code that used to
@@ -566,6 +560,10 @@ function recruitCandidate(candidateId){
   if(candidate.fruitKey && !state.crewFruit[candidate.roleKey]){
     state.crewFruit[candidate.roleKey] = candidate.fruitKey;
     fruitNote = ` They already carry the ${fruitByKey(candidate.fruitKey).name} — see it in the Logbook's Magic Fruits section.`;
+  } else if(candidate.fruitKey){
+    // The role already has a fruit: this one goes to the crew room unclaimed,
+    // so each fruit still exists exactly once in the world.
+    state.unclaimedFruitIds.push(candidate.fruitKey);
   }
 
   // They arrive already dressed in their own outfit (see allyToCandidate())
@@ -573,11 +571,13 @@ function recruitCandidate(candidateId){
   // that was still locked for the whole crew (and the Captain) to wear too.
   // Their randomly rolled body comes with them (see randomCrewLook()), so
   // their portrait and character match the person you met.
-  if(candidate.look) state.crewLook[candidate.roleKey] = candidate.look;
+  // A second recruit of a role already on the crew never replaces the look
+  // the player chose for that member; their pieces are still unlocked.
+  if(candidate.look && !alreadyUnlocked) state.crewLook[candidate.roleKey] = candidate.look;
 
   let wardrobeNote = '';
   if(candidate.wardrobe){
-    state.crewWardrobe[candidate.roleKey] = { ...crewWardrobeFor(candidate.roleKey), ...candidate.wardrobe };
+    if(!alreadyUnlocked) state.crewWardrobe[candidate.roleKey] = { ...crewWardrobeFor(candidate.roleKey), ...candidate.wardrobe };
     const unlockedLabels = [];
     if(unlockWardrobePiece('hair', candidate.wardrobe.hair)) unlockedLabels.push(findLabel(AVATAR.hair, candidate.wardrobe.hair));
     if(unlockWardrobePiece('hat', candidate.wardrobe.hat)) unlockedLabels.push(findLabel(AVATAR.hats, candidate.wardrobe.hat));
@@ -606,6 +606,9 @@ function recruitCandidate(candidateId){
 }
 
 function dismissCandidate(candidateId){
+  const gone = state.recruitCandidates.find(c=>c.id===candidateId);
+  // Their fruit was marked found when they appeared; keep it in the world.
+  if(gone && gone.fruitKey) state.unclaimedFruitIds.push(gone.fruitKey);
   state.recruitCandidates = state.recruitCandidates.filter(c=>c.id!==candidateId);
   if(state.worldMap.allyRecruit && state.worldMap.allyRecruit.candidateId===candidateId) state.worldMap.allyRecruit = null;
   renderAll();
@@ -732,10 +735,9 @@ function completeIslandVisit(section, island){
 
 // The residents' side of the story, revealed in 3 stages as Orders
 // progress — only hasBoss islands have one (see buildIslandStory()).
-// Stage 3 always lands exactly at islandOrdersComplete(), which is
-// already what unlocks the boss fight (renderIslandOrders() in
-// render-worldmap.js), so "story fully told -> fight unlocked" falls out
-// for free without any extra gating here.
+// Stage 3 waits for islandOrdersComplete(), which is what unlocks the boss
+// fight (renderIslandOrders() in render-worldmap.js). The points goal is
+// only 60% of the orders, so it can't be the trigger on its own.
 function islandStoryBeatText(island, stage){
   const villain = islandVillainDisplayName(island);
   if(stage===1) return `The islanders thank you for the help. "Things have been hard," one says, wiping their brow.`;
@@ -749,7 +751,7 @@ function advanceIslandStory(island){
   const pct = island.pointsRequired>0 ? islandOrderPoints(island)/island.pointsRequired : 1;
   const stage = state.worldMap.storyStage[island.id] || 0;
   let newStage = stage;
-  if(pct>=1 && newStage<3) newStage = 3;
+  if(pct>=1 && islandOrdersComplete(island) && newStage<3) newStage = 3;
   else if(pct>=0.5 && newStage<2) newStage = 2;
   else if(pct>0 && newStage<1) newStage = 1;
   if(newStage<=stage) return null;

@@ -30,11 +30,11 @@ function renderInfoTab(){
 
   wrap.appendChild(infoSection('⚓ The Merge Deck',
     `<div class="hb-sub">
-      One shared board (12x12) holds every tile in the game — Crew, Treasure, Ship parts, and Supplies all merge in the same space, so an empty slot is the only thing you're ever short on.
+      One shared board (${GRID_COLS}x${GRID_SIZE/GRID_COLS}) holds every tile in the game — Crew, Treasure, Ship parts, and Supplies all merge in the same space, so an empty slot is the only thing you're ever short on.
       <br><br>
-      The four buttons above the board each drop a random Tier 1 tile from that track onto an empty slot, free of charge. Click a tile to select it, then click a second tile of the <em>same track, class, and tier</em> to merge them into one tile, one tier higher. There are 8 tiers per class: ${TRACKS.crew.rankPrefixes.join(' → ')}.
+      The four buttons below the board each drop a random Tier 1 tile from that track onto an empty slot, free of charge. Drag a tile onto a second tile of the <em>same track, class, and tier</em> to merge them into one tile, one tier higher. Drop it on an empty square to move it. There are 8 tiers per class: ${TRACKS.crew.rankPrefixes.join(' → ')}.
       <br><br>
-      Selecting a lone Tier 8 (Legendary) tile by itself offers <strong>Cash It In</strong> instead of merging — it's gone for good, but pays Gold, Renown, and +1 permanent Combat Power (a flat damage bonus in every island boss fight from then on). Worth doing with any Legendary tile you don't have a use for.
+      Tapping a Tier 8 (Legendary) tile offers <strong>Cash in</strong> in the strip under the board — it's gone for good, but pays Gold, Renown, and +1 permanent Combat Power (a flat damage bonus in every island boss fight from then on). Worth doing with any Legendary tile you don't have a use for.
       <br><br>
       Reaching Legendary on any class for the very first time also grants an unrevealed Island, spent on your Home Island (Sea › Home Port) — so climbing the ranks on tracks you don't otherwise need is never wasted.
     </div>`));
@@ -72,14 +72,14 @@ function renderInfoTab(){
 
   wrap.appendChild(infoSection('🛒 Shop',
     `<div class="hb-sub">
-      Appears once you've discovered a Trading Post island. Sell off loose loot found while exploring, and spend Gold on cosmetics — wardrobe pieces, weapons, and ship hull trim — some available immediately, others unlocked by a feat shown on their card.
+      Always one tap away on the Gold chip at the top of the screen. Sell off loose loot found while exploring, and spend Gold on cosmetics — wardrobe pieces, weapons, and ship hull trim — some available immediately, others unlocked by a feat shown on their card.
     </div>`));
 
   wrap.appendChild(infoSection('💰 Currencies',
     `<div class="hint-row">
       <span class="hint-chip">G — Gold: earned from merging, exploring, and Cashing In. Spent in the Shop.</span>
       <span class="hint-chip">R — Renown: earned alongside Gold. A general progress score.</span>
-      <span class="hint-chip">L — Ledger: permanent count of Legendary Ledger Pages recovered. Unlocks a few cosmetics.</span>
+      <span class="hint-chip">📜 Ledger pages: permanent count of Legendary Ledger Pages recovered, shown in the Logbook. Unlocks a few cosmetics.</span>
       <span class="hint-chip">⚔ — Combat Power: permanent flat damage bonus from Cashing In Legendary tiles.</span>
       <span class="hint-chip">$ — Bounty: your pirate reputation, earned by claiming islands and waypoint feats.</span>
     </div>`));

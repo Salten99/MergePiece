@@ -260,8 +260,11 @@ const PLAYTEST_CHECK_AT_MS = 30*60*1000;
       persist();
       if(panel.querySelector('#ptFresh').checked){
         const saved = localStorage.getItem(SAVE_KEY);
+        // Keep only the newest backup, so restarts don't fill the storage quota.
+        Object.keys(localStorage).filter(k=>k.startsWith(`${SAVE_KEY}_backup_`)).forEach(k=>localStorage.removeItem(k));
         if(saved) localStorage.setItem(`${SAVE_KEY}_backup_${Date.now()}`, saved);
         autosaveEnabled = false; // stop the page-hide save from writing the old game back
+        clearTimeout(saveTimer); // and a pending autosave too
         localStorage.removeItem(SAVE_KEY);
         location.reload();
         return;

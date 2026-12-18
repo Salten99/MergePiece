@@ -162,14 +162,6 @@ header.hud{
   background:rgba(18,64,79,0.92); border:1px solid rgba(232,199,126,0.4);
   box-shadow:0 4px 10px -4px rgba(0,0,0,0.5); padding:7px 14px; border-radius:8px;
 }
-.header-avatar{
-  image-rendering:pixelated; image-rendering:crisp-edges;
-  border-radius:6px; border:2px solid var(--parchment-shadow); background:rgba(0,0,0,0.15);
-  display:block; height:46px; width:auto;
-  transform:scaleX(-1); /* the vendor idle frame faces left; the HUD portrait faces right */
-  cursor:pointer; transition:border-color .15s, box-shadow .15s;
-}
-.header-avatar:hover{border-color:var(--gold-light); box-shadow:0 0 8px rgba(232,199,126,0.5);}
 .header-flag{
   image-rendering:pixelated; image-rendering:crisp-edges;
   border-radius:6px; border:2px solid var(--parchment-shadow); background:#000;
@@ -254,9 +246,9 @@ nav.bottom-nav{
 /* ---------- Sheets (slide over the place, below the HUD) ---------- */
 #sheetRoot{background:var(--wood-deck-bg); flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:none;}
 #main::-webkit-scrollbar, #sheetRoot::-webkit-scrollbar{display:none;}
-.sheet{animation:sheet-in .22s ease-out;}
+.sheet-enter{animation:sheet-in .22s ease-out;}
 @keyframes sheet-in{from{transform:translateY(24px); opacity:0;} to{transform:none; opacity:1;}}
-@media (prefers-reduced-motion: reduce){ .sheet{animation:none;} }
+@media (prefers-reduced-motion: reduce){ .sheet-enter{animation:none;} }
 .sheet-head{
   display:flex; align-items:center; gap:12px;
   position:sticky; top:0; z-index:3;
@@ -365,7 +357,7 @@ main{background:var(--wood-deck-bg); padding:8px 12px 16px; flex:1; min-height:0
    happens by dropping, not by a separate select-then-click step. */
 .item.dragging{opacity:0.3;}
 .item-drag-ghost{
-  position:fixed; z-index:1000; pointer-events:none;
+  position:fixed; z-index:1000; pointer-events:none; zoom:var(--app-zoom, 1);
   border-radius:50%; transform:scale(1.12);
   box-shadow:0 8px 18px rgba(0,0,0,0.5);
 }
@@ -394,7 +386,6 @@ main{background:var(--wood-deck-bg); padding:8px 12px 16px; flex:1; min-height:0
 }
 .class-icon.card{width:38px; height:38px; margin-bottom:6px;}
 .class-icon.portrait{width:56px; height:56px; border-radius:50%; font-size:16px;}
-.class-icon.blueprint{width:52px; height:52px; font-size:16px;}
 .class-icon img{
   position:absolute; inset:0; width:100%; height:100%; border-radius:inherit;
   object-fit:cover; image-rendering:pixelated; image-rendering:crisp-edges;
@@ -426,11 +417,6 @@ canvas.crew-face{image-rendering:pixelated;}
   font-family:'JetBrains Mono',monospace; font-size:11px; color:#8FB4B6;
   background:rgba(0,0,0,0.2); padding:4px 9px; border-radius:6px;
 }
-.hint-track-label{
-  font-family:'JetBrains Mono',monospace; font-weight:700; font-size:11px; color:var(--parchment);
-  display:flex; align-items:center; gap:6px; margin-right:2px; min-width:78px;
-}
-.swatch{width:10px; height:10px; border-radius:50%; flex-shrink:0;}
 
 /* ---------- Map ---------- */
 .map-path{
@@ -552,26 +538,6 @@ canvas.crew-face{image-rendering:pixelated;}
 .avatar-section-title{font-family:'Fraunces',serif; font-weight:700; color:var(--parchment); font-size:13px; margin-bottom:8px;}
 .info-section{padding-bottom:18px; margin-bottom:18px; border-bottom:1px dashed rgba(255,255,255,0.12);}
 .info-section:last-child{border-bottom:none; margin-bottom:0; padding-bottom:0;}
-.avatar-swatch-row{display:flex; gap:8px; flex-wrap:wrap;}
-/* All options squeeze onto one row instead of wrapping — used for Body
-   Type (8 options) so the whole set reads as one strip to compare. */
-.avatar-swatch-row.one-line{flex-wrap:nowrap; gap:4px;}
-.avatar-swatch-row.one-line .avatar-swatch{flex:1 1 0; min-width:0; padding:5px 3px;}
-.avatar-swatch-row.one-line .avatar-thumb{width:100%; height:auto;}
-.avatar-swatch-row.one-line .avatar-swatch-label{
-  font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
-}
-.avatar-swatch-row.one-line .avatar-swatch.locked .avatar-swatch-label{max-width:100%;}
-.avatar-swatch{
-  display:flex; flex-direction:column; align-items:center; gap:5px;
-  background:rgba(255,255,255,0.04); border:2px solid rgba(255,255,255,0.12); border-radius:8px;
-  padding:7px; cursor:pointer; transition:border-color .12s;
-}
-.avatar-swatch:hover{border-color:rgba(255,255,255,0.3);}
-.avatar-swatch.selected{border-color:var(--gold-light); box-shadow:0 0 8px rgba(232,199,126,0.4);}
-.avatar-swatch.locked{cursor:not-allowed;}
-.avatar-swatch.locked .avatar-thumb{filter:grayscale(1) brightness(0.6);}
-.avatar-swatch.locked .avatar-swatch-label{color:#7A9698; max-width:70px; white-space:normal; text-align:center; line-height:1.3;}
 .avatar-thumb{image-rendering:pixelated; image-rendering:crisp-edges; display:block; height:88px; width:auto;}
 .avatar-picker{display:flex; align-items:center; gap:8px; max-width:340px;}
 .avatar-picker-arrow{flex:0 0 auto; width:38px; height:38px; border-radius:8px; border:1px solid rgba(255,255,255,0.15);
@@ -583,7 +549,6 @@ canvas.crew-face{image-rendering:pixelated;}
 .avatar-picker-label{font-family:'Fraunces',serif; font-weight:700; color:var(--parchment); font-size:13px; text-align:center;}
 .avatar-picker-count{font-family:'JetBrains Mono',monospace; font-size:11px; color:#9FC2C4;}
 .avatar-picker-locked{margin-top:4px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#7A9698; cursor:help;}
-.avatar-swatch-label{font-family:'JetBrains Mono',monospace; font-size:11px; color:#9FC2C4; white-space:nowrap;}
 .avatar-asset-list{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;}
 .avatar-asset-chip{
   font-family:'JetBrains Mono',monospace; font-size:11px; padding:4px 8px; border-radius:6px;
@@ -681,7 +646,7 @@ canvas.crew-face{image-rendering:pixelated;}
   display:inline-flex; flex-shrink:0;
 }
 .flag-grid{
-  display:grid; width:300px; height:300px;
+  display:grid; width:300px; height:300px; touch-action:none;
   border:1px solid rgba(255,255,255,0.15);
 }
 .flag-cell{
@@ -845,11 +810,6 @@ canvas.crew-face{image-rendering:pixelated;}
 .order-row .install-btn{width:auto; margin-top:0; white-space:nowrap;}
 .order-desc{flex:1;}
 .order-points{color:var(--gold-light); font-weight:700; white-space:nowrap;}
-.merge-orders-panel{
-  background:rgba(0,0,0,0.18); border:1px solid rgba(255,255,255,0.1); border-radius:10px;
-  padding:14px 16px; margin-bottom:18px;
-}
-.merge-orders-list{max-height:180px;}
 .map-node-name{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--parchment); text-align:center; line-height:1.25;}
 .avatar-height-row{display:flex; align-items:center; gap:12px;}
 .avatar-height-slider{flex:1; max-width:280px; accent-color:var(--gold);}

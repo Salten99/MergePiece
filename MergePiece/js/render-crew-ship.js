@@ -525,10 +525,27 @@ function renderFlagEditor(){
     const cell = document.createElement('div');
     cell.className = 'flag-cell';
     cell.style.background = state.flag[i] || 'transparent';
-    cell.addEventListener('mousedown', (e)=>{ e.preventDefault(); isFlagPainting = true; paintFlagCell(i, cell); });
-    cell.addEventListener('mouseenter', ()=>{ if(isFlagPainting) paintFlagCell(i, cell); });
+    cell.dataset.i = i;
     grid.appendChild(cell);
   }
+  // Pointer events, so dragging paints with a finger as well as a mouse.
+  // The grid captures the pointer, so lifting it anywhere ends the stroke;
+  // then the HUD flag is refreshed and the change is saved.
+  let painting = false;
+  const paintAt = (x, y)=>{
+    const cell = document.elementFromPoint(x, y);
+    if(cell && cell.parentNode===grid) paintFlagCell(Number(cell.dataset.i), cell);
+  };
+  grid.addEventListener('pointerdown', (e)=>{
+    e.preventDefault();
+    painting = true;
+    grid.setPointerCapture(e.pointerId);
+    paintAt(e.clientX, e.clientY);
+  });
+  grid.addEventListener('pointermove', (e)=>{ if(painting) paintAt(e.clientX, e.clientY); });
+  const endStroke = ()=>{ if(!painting) return; painting = false; renderHeader(); scheduleSave(); };
+  grid.addEventListener('pointerup', endStroke);
+  grid.addEventListener('pointercancel', endStroke);
   gridFrame.appendChild(grid);
   editorRow.appendChild(gridFrame);
 
@@ -564,7 +581,9 @@ function renderFlagEditor(){
   customColor.type = 'color';
   customColor.className = 'flag-custom-color';
   customColor.value = state.flagCurrentColor || '#1A1512';
-  customColor.oninput = (e)=>{ state.flagCurrentColor = e.target.value; renderAll(); };
+  // renderAll() on every input would replace the open picker; commit on change.
+  customColor.oninput = (e)=>{ state.flagCurrentColor = e.target.value; };
+  customColor.onchange = ()=> renderAll();
   controls.appendChild(customColor);
 
   const clearBtn = document.createElement('button');

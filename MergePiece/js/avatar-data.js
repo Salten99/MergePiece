@@ -154,7 +154,14 @@ let avatarRenderQueued = false;
 function queueAvatarRender(){
   if(avatarRenderQueued) return;
   avatarRenderQueued = true;
-  requestAnimationFrame(()=>{ avatarRenderQueued = false; renderAll(); });
+  requestAnimationFrame(()=>{
+    avatarRenderQueued = false;
+    // While the player is typing in a name field, a full render would rebuild
+    // the field and close the phone keyboard: try again shortly instead.
+    const el = document.activeElement;
+    if(el && el.tagName==='INPUT' && el.type==='text'){ setTimeout(queueAvatarRender, 500); return; }
+    renderAll();
+  });
 }
 function getAvatarAsset(path){
   if(!path) return null;
@@ -387,21 +394,6 @@ function drawCrewFaces(root=document){
   });
 }
 
-// Every file the avatar can draw, for the Character tab's art status list.
-function allAvatarFiles(){
-  const files = new Set();
-  for(const s of AVATAR_SEXES){
-    files.add(`body_${s.id}.png`);
-    for(const t of AVATAR_BODY_TYPES){
-      if(t.id!=='standard') files.add(`types/${s.id}_${t.id}.png`);
-      files.add(`types/${s.id}_${t.id}_touchup.png`);
-    }
-    [...AVATAR.hair, ...AVATAR.hats].forEach(o=>o.files && files.add(o.files[s.id]));
-    AVATAR.outfits.forEach(o=>o.files[s.id].forEach(p=>files.add(p)));
-    Object.keys(WEAPON_HAND_ITEM).forEach(w=>files.add(weaponHandFile(w, s.id)));
-  }
-  return [...files];
-}
 
 function drawAvatarOnCanvas(canvas, choices){
   const w = AVATAR_CROP.w, h = AVATAR_CROP.h;

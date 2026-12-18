@@ -7,7 +7,10 @@ function renderShopTab(){
 
   const seed = dailySeed();
   const weapons = seededPick(WEAPON_POOL, seed, 1, 2);
-  const wardrobeItems = seededPick(buildWardrobeShopPool(), seed, 3, 2);
+  // Picked from every buyable piece, then owned ones hidden: buying one
+  // empties its spot instead of rerolling the whole shelf.
+  const wardrobeItems = seededPick(buildWardrobeShopPool(), seed, 3, 2)
+    .filter(e=> !isAvatarOptionUnlocked(e.opt, e.category));
 
   const head = document.createElement('div');
   head.innerHTML = `<div class="hb-title">🛒 Parrot's Plunder Trading Post</div>

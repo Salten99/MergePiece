@@ -40,8 +40,11 @@ function renderCharacterEdit(){
     state.avatar.skin = key; renderAll();
   }, captainAvatarChoices()));
   wrap.appendChild(renderHeightSlider(previewCanvas));
-  wrap.appendChild(buildSpectrumSliderRow('Hair Color', state.avatar.hairColor, (val)=>{
-    state.avatar.hairColor = val; renderAll();
+  // While dragging, redraw only the preview: a full renderAll() would
+  // replace the slider under the finger and end the drag.
+  wrap.appendChild(buildSpectrumSliderRow('Hair Color', state.avatar.hairColor, (val, live)=>{
+    state.avatar.hairColor = val;
+    if(live) drawAvatarOnCanvas(previewCanvas, captainAvatarChoices()); else renderAll();
   }));
   wrap.appendChild(renderWeaponSection());
 
@@ -162,7 +165,8 @@ function buildSpectrumSliderRow(title, value, onChange){
   slider.min = 0;
   slider.max = 100;
   slider.value = value==null ? 0 : value;
-  slider.oninput = (e)=> onChange(Number(e.target.value));
+  slider.oninput = (e)=> onChange(Number(e.target.value), true);
+  slider.onchange = (e)=> onChange(Number(e.target.value), false);
   row.appendChild(slider);
 
   const resetBtn = document.createElement('button');

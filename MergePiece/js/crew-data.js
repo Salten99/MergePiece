@@ -59,8 +59,7 @@ function currentCrewRoomTier(){
 function crewAppearanceBase(roleKey){
   const look = state.crewLook && state.crewLook[roleKey];
   if(look) return look;
-  let hash = 0;
-  for(let i=0;i<roleKey.length;i++){ hash = (hash*31 + roleKey.charCodeAt(i)) >>> 0; }
+  const hash = hashString(roleKey);
   const build = AVATAR.builds[hash % AVATAR.builds.length].key;
   const skin = AVATAR.skins[(hash >>> 4) % AVATAR.skins.length].key;
   return { build, skin };

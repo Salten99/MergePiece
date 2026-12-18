@@ -379,9 +379,7 @@ function fruitCombatStats(fruit){
 // temperament don't all end up identical.
 function fruitEffects(fruit){
   const pool = TEMPERAMENT_EFFECT_POOLS[fruit.temperament] || TEMPERAMENT_EFFECT_POOLS.aggressive;
-  let h = 0;
-  const s = fruit.key + '_fx';
-  for(let i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i)) >>> 0; }
+  const h = hashString(fruit.key + '_fx');
   const i1 = h % pool.length;
   let i2 = Math.floor(h/pool.length) % pool.length;
   if(i2===i1) i2 = (i2+1) % pool.length;

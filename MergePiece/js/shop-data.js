@@ -37,10 +37,7 @@ const POWERUP_SHOP = [
 
 function dailySeed(){
   const d = new Date();
-  const dateStr = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-  let hash = 0;
-  for(let i=0;i<dateStr.length;i++){ hash = (hash*31 + dateStr.charCodeAt(i)) >>> 0; }
-  return hash;
+  return hashString(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
 }
 
 // Deterministically picks `count` distinct entries from pool using
@@ -63,7 +60,7 @@ function buildWardrobeShopPool(){
     ...AVATAR.hair.map(o=>({category:'hair', opt:o})),
     ...AVATAR.hats.map(o=>({category:'hat', opt:o})),
     ...AVATAR.outfits.map(o=>({category:'outfit', opt:o})),
-  ].filter(e=> e.opt.unlock && !isAvatarOptionUnlocked(e.opt, e.category));
+  ].filter(e=> e.opt.unlock);
 }
 
 function buyWeapon(weaponKey){

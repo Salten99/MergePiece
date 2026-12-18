@@ -79,13 +79,14 @@ function renderTileInfo(){
     <span><strong>${name}</strong> <span class="tile-info-tier">Tier ${item.tier}</span><br><span class="tile-info-next">${next}</span></span>`;
   wrap.appendChild(info);
 
+  // Each action renders on its own, so the selection is cleared first.
   let action = null;
   if(item.track==='supplies'){
-    action = ['Stow in hold', ()=>{ storeSupply(item.classKey, item.tier); state.selectedTile = null; renderAll(); }];
+    action = ['Stow in hold', ()=>{ state.selectedTile = null; storeSupply(item.classKey, item.tier); }];
   } else if(item.track==='ship' && item.tier>=MAX_TIER && !state.shipBuild[item.classKey]){
-    action = ['Install', ()=>{ installShipPart(item.classKey); state.selectedTile = null; renderAll(); }];
+    action = ['Install', ()=>{ state.selectedTile = null; installShipPart(item.classKey); }];
   } else if(canCashIn(item)){
-    action = ['Cash in', ()=>{ cashInTile(idx); state.selectedTile = null; renderAll(); }];
+    action = ['Cash in', ()=>{ state.selectedTile = null; cashInTile(idx); }];
   }
   if(action){
     const btn = document.createElement('button');

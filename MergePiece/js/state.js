@@ -89,7 +89,6 @@ let state = {
   shipBuild: {}, // classKey -> true once a Legendary part is installed toward the ship under construction
   fleet: [], // {id, name, captain} completed ships
   mapUnlocked: {},
-  galleyUnlocked: false,
   worldMap: {
     // sr_home (Home Port) starts pre-explored — it's where the player's
     // journey begins, not something they need to sail to first. See
@@ -137,8 +136,11 @@ function writeSave(){
   try{
     localStorage.setItem(SAVE_KEY, JSON.stringify({ state, itemId }));
   } catch(e){
+    // Autosave runs with no one watching, so say it once instead of failing silently.
+    if(!writeSave._warned){ writeSave._warned = true; toast('Could not save. Your browser storage may be full or blocked.', 4200); }
     return false;
   }
+  writeSave._warned = false;
   lastSavedAt = new Date();
   const cue = document.getElementById('savedCue');
   if(cue){
@@ -232,9 +234,13 @@ function loadGame(){
     state = merged;
     itemId = saved.itemId || 0;
   } catch(e){
-    // Corrupted save — fall back to the fresh default state above.
+    // Corrupted save: keep a copy before autosave writes the fresh game over
+    // it, then tell the player once the page is up (init.js).
+    try{ localStorage.setItem(`${SAVE_KEY}_corrupt_${Date.now()}`, raw); }catch(_){}
+    loadFailed = true;
   }
 }
+let loadFailed = false;
 
 /* ---------------- Helpers ---------------- */
 function toast(msg, ms=2400){
@@ -249,10 +255,6 @@ function fmt(n){ return n.toLocaleString(); }
 
 function emptySlots(){
   return state.board.map((v,i)=>v===null?i:-1).filter(i=>i>=0);
-}
-
-function countAnyTier(track, tier){
-  return state.board.filter(it=>it && it.track===track && it.tier===tier).length;
 }
 
 function countClassTierOnBoard(track, classKey, tier){

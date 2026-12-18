@@ -52,10 +52,11 @@ const DRAG_THRESHOLD = 6; // px of pointer movement before a press counts as a d
 
 function beginItemDrag(idx, e){
   if(e.button !== undefined && e.button !== 0) return; // primary mouse button / touch only
+  if(dragState) return; // one drag at a time: a second finger is ignored
   const el = e.currentTarget;
   const rect = el.getBoundingClientRect();
   dragState = {
-    idx, el,
+    idx, el, pointerId: e.pointerId,
     startX: e.clientX, startY: e.clientY,
     offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top,
     w: rect.width, h: rect.height,
@@ -76,7 +77,7 @@ function isValidDropTarget(fromIdx, toIdx){
 }
 
 function onItemDragMove(e){
-  if(!dragState) return;
+  if(!dragState || e.pointerId!==dragState.pointerId) return;
   const dx = e.clientX - dragState.startX, dy = e.clientY - dragState.startY;
   if(!dragState.dragging){
     if(Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
@@ -87,10 +88,13 @@ function onItemDragMove(e){
     document.body.appendChild(ghost);
     dragState.ghost = ghost;
   }
-  dragState.ghost.style.left = (e.clientX - dragState.offsetX) + 'px';
-  dragState.ghost.style.top = (e.clientY - dragState.offsetY) + 'px';
-  dragState.ghost.style.width = dragState.w + 'px';
-  dragState.ghost.style.height = dragState.h + 'px';
+  // The ghost lives outside the zoomed .app but carries the same zoom
+  // (.item-drag-ghost), so screen pixels are divided by it.
+  const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-zoom')) || 1;
+  dragState.ghost.style.left = (e.clientX - dragState.offsetX)/z + 'px';
+  dragState.ghost.style.top = (e.clientY - dragState.offsetY)/z + 'px';
+  dragState.ghost.style.width = dragState.w/z + 'px';
+  dragState.ghost.style.height = dragState.h/z + 'px';
 
   const under = document.elementFromPoint(e.clientX, e.clientY);
   const slot = under && under.closest('.slot');
@@ -108,7 +112,7 @@ function onItemDragMove(e){
 }
 
 function onItemDragEnd(e){
-  if(!dragState) return;
+  if(!dragState || e.pointerId!==dragState.pointerId) return;
   window.removeEventListener('pointermove', onItemDragMove);
   window.removeEventListener('pointerup', onItemDragEnd);
   window.removeEventListener('pointercancel', onItemDragEnd);
@@ -240,7 +244,6 @@ function tryUnlockNode(node){
   if(node.needsIsland && state.islandsReady < 1){ toast('Need an unrevealed Island — reach Legendary (Tier 8) with any piece on the Deck to earn one.'); return; }
   if(node.needsIsland) state.islandsReady -= 1;
   state.mapUnlocked[node.id] = true;
-  if(node.unlock==='galley'){ state.galleyUnlocked = true; }
   toast(`${node.name} unlocked! ${node.flavor}`, 3200);
   renderAll();
 }

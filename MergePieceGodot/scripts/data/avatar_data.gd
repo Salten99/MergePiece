@@ -83,7 +83,7 @@ var OUTFIT: Array[Dictionary] = [
 		"unlock": {"hint": "Merge any Ship part to Legendary", "check": Callable()}},
 ]
 
-## Hat/Outfit/Weapon art is still the old 64x64 Mana Seed placeholder set —
+## Hat/Outfit/Weapon art: the old 64x64 Mana Seed placeholders were removed (licence) —
 ## a different canvas size/style than the new 240x280 Body Type art, so
 ## layering it on top would render stretched and misplaced. Hidden
 ## everywhere until matching art exists. Hair is exempt (its old

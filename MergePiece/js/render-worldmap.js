@@ -153,8 +153,7 @@ function renderWorldMapTab(){
 // wanders the same amount (hashed from its id), so the layout is stable
 // across reloads.
 function islandJitter(island, maxX, maxY){
-  let h = 0;
-  for(let i=0;i<island.id.length;i++){ h = (h*31 + island.id.charCodeAt(i)) >>> 0; }
+  const h = hashString(island.id);
   const dx = ((h % 1000)/1000)*2*maxX - maxX;
   const dy = ((Math.floor(h/1000) % 1000)/1000)*2*maxY - maxY;
   return { dx, dy };
@@ -246,7 +245,14 @@ function renderSectionGraph(section){
     marker.textContent = wp.event.icon;
     marker.title = wp.resolved ? `Already investigated: ${wp.event.text}` : (wp.available ? 'Something worth a look along the way.' : 'Not reachable yet.');
     if(wp.available && !wp.resolved){
-      marker.onclick = ()=> { state.worldMap.activeWaypoint = {edgeKey:wp.edgeKey, event:wp.event}; renderAll(); };
+      marker.onclick = ()=> {
+        // A paused journey's event must be resolved first, or tapping another
+        // marker would replace it and its leg would be skipped.
+        if(state.worldMap.activeWaypoint){ toast('Resolve the event at sea first.'); return; }
+        state.worldMap.activeWaypoint = {edgeKey:wp.edgeKey, event:wp.event};
+        renderAll();
+        scrollScreenTop(); // the choice panel sits at the top of the map
+      };
     }
     graph.appendChild(marker);
   });

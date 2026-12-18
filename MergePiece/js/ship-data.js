@@ -41,10 +41,6 @@ function shipPartFilename(classKey){
   return `part_${classKey}.png`;
 }
 
-function allShipSceneFiles(){
-  return [SHIP_SCENE.dockFile, ...TRACKS.ship.classes.map(c=>shipPartFilename(c.key))];
-}
-
 function drawShipScene(canvas){
   const dock = getShipAsset(SHIP_SCENE.dockFile);
   let w = SHIP_SCENE.fallbackW, h = SHIP_SCENE.fallbackH;

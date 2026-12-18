@@ -249,8 +249,14 @@ def build():
     M = json.load(open(mf))
     os.makedirs(os.path.join(GH, 'types'), exist_ok=True)
     keep = {f'{s}_{n.lower()}{x}.png' for n in TYPES for s in ('male', 'female') for x in ('', '_touchup')}
-    for f in os.listdir(os.path.join(GH, 'types')):                # maps of types that no longer exist
-        if f not in keep: os.remove(os.path.join(GH, 'types', f))
+    for f in os.listdir(os.path.join(GH, 'types')):                # files of types that no longer exist
+        p = os.path.join(GH, 'types', f)
+        if f in keep or not os.path.isfile(p): continue
+        if f.endswith('_touchup.png'):                               # hand-painted: never delete, park it in types/old/
+            os.makedirs(os.path.join(GH, 'types', 'old'), exist_ok=True)
+            os.replace(p, os.path.join(GH, 'types', 'old', f))
+        else:
+            os.remove(p)
     M['body_types'] = []
     for name, spec in TYPES.items():
         entry = {'id': name.lower(), 'name': name, 'touchups': {}}

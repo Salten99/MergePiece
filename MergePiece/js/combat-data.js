@@ -75,9 +75,7 @@ const ENEMY_FRUIT_FLAVORS = [
 ];
 
 function islandEnemyFruitFlavor(island){
-  let h = 0;
-  const s = island.id + '_fruit';
-  for(let i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i)) >>> 0; }
+  const h = hashString(island.id + '_fruit');
   const chance = island.boss ? ENEMY_BOSS_FRUIT_CHANCE : ENEMY_FRUIT_CHANCE;
   if((h % 1000)/1000 >= chance) return null;
   return ENEMY_FRUIT_FLAVORS[Math.floor(h/1000) % ENEMY_FRUIT_FLAVORS.length];
@@ -309,7 +307,7 @@ function simulateFight(island){
       if(!lastStandUsed && roster.some(m=>m.effects.some(e=>e.type==='lastStand'))){
         lastStandUsed = true;
         partyHp = 1;
-        log.push('A Magic Fruit power saves the crew from defeat — one more round!');
+        log.push(round<FIGHT_ROUNDS ? 'A Magic Fruit power saves the crew from defeat — one more round!' : 'A Magic Fruit power saves the crew from defeat!');
       } else {
         log.push('The crew is overwhelmed.');
         break;

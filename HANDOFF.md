@@ -2,7 +2,7 @@
 
 ## Where things stand
 - **One pixel grid for the whole game:** 360×640 base screen, scaled ×3 to 1080×1920, crisp pixels. The rules are in `art/ART_BIBLE.md`.
-- **Characters use realistic proportions.** The base model is the **GandalfHardcore** pack in `pixel ref/`. It replaces the earlier chibi 48×72 prototype (`tools/sprites/avatar.py`, superseded).
+- **Characters use realistic proportions.** The base model is the **GandalfHardcore** pack in `pixel ref/`. It replaces the earlier chibi 48×72 prototype (its generator `tools/sprites/avatar.py` was deleted 2026-12-17).
 - **Merge icons:** all 39 redrawn at 24×24 in `art/generated/items/` (made by `tools/sprites/icons.py`). They are **not yet copied into the game.**
 - **Nothing is wired into the game yet.** The web prototype and the Godot port still use the old art and resolution.
 - **Git:** branch `main`. Nothing from this session is committed; `.gitignore` is modified and `tools/` is untracked.
@@ -70,7 +70,7 @@ The GandalfHardcore licence allows commercial games and edits. It forbids redist
   - Sheets: Captain, Wardrobe, Port, Island, Crew member.
   - New players start with two mergeable pairs on the board and three tips.
   - Item icons: 11 classes have per-tier art (`icon_<track>_<class>_<tier>.png`). Every class also has its 24×24 pixel icon (`icon_<track>_<class>.png`, copied from `art/generated/items/`) as the fallback, drawn at 24 px with the `px` class. The per-tier lookup still 404s first for the other 29 classes; that's expected.
-- **Godot: not started.** Port the `NAV` table and the Back order, not the DOM.
+- **Godot: not started.** Port the `NAV` table and the Back order, not the DOM. `MergePieceGodot/` is **frozen as a reference** (2026-12-18): don't patch it; port again from `docs/screen-flow.md` and the web data.
 
 ## Playtest mode (from the 2026-12-11 game-dev council)
 - The council's verdict (`council/council-report-2026-12-11-1331.html`): before any more art or porting, prove the merge → order loop is fun on web, against a pass line written before playing. Then port to Godot once.

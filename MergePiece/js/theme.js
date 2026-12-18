@@ -134,7 +134,7 @@ const THEME = {
   mapNodes: [
     {id:1, name:'Gullrock Shoal', needsIsland:false, unlock:'island', flavor:'A scrappy fishing outpost. Word is they trade rumors as freely as fish.'},
     {id:2, name:'Barrelhead Cove', needsIsland:false, unlock:'island', flavor:'Smugglers\' cove. Half the buildings are fake fronts.'},
-    {id:3, name:'The Galley Unlocked', needsIsland:true, unlock:'galley', flavor:'A traveling cook joins the crew — the Galley board is now open.'},
+    // id 3 was "The Galley Unlocked": removed until a Galley screen exists (docs/screen-flow.md).
     {id:4, name:'Mistvane Reef', needsIsland:false, unlock:'island', flavor:'Fog rolls in every dusk. Nobody\'s mapped the far side.'},
     {id:5, name:'Duskharbor', needsIsland:true, unlock:'island', flavor:'A proper port town. First real market for your relics.'},
     {id:6, name:'Ledger Rumor I', needsIsland:false, unlock:'lore', flavor:'A drunk cartographer swears the Deep Ledger is real — and close.'},
@@ -175,3 +175,11 @@ function bountyLevel(){
   return label;
 }
 
+// Stable 32-bit hash of a string: the same text always gives the same number.
+// Every seeded choice in the game (islands, crew looks, fruit effects, the
+// daily shop) uses this one, so they all change together if it ever does.
+function hashString(str){
+  let hash = 0;
+  for(let i=0;i<str.length;i++){ hash = (hash*31 + str.charCodeAt(i)) >>> 0; }
+  return hash;
+}

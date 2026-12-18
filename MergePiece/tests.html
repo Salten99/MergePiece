@@ -99,6 +99,11 @@ test('a broken save leaves the fresh game in place', ()=>{
     state = JSON.parse(DEFAULT_STATE_JSON);
     withSave(raw, loadGame);
     assert(state.gold===60 && Array.isArray(state.board), `fresh game should survive save: ${raw}`);
+    // A save that can't be read is copied aside before autosave can write over it.
+    const kept = Object.keys(localStorage).filter(k=>k.startsWith(`${SAVE_KEY}_corrupt_`));
+    if(raw!=='{"state":{"avatar":null,"worldMap":5}}') // this one still loads: defaults fill the gaps
+      assert(kept.some(k=>localStorage.getItem(k)===raw), `a copy of the broken save should be kept: ${raw}`);
+    kept.forEach(k=>localStorage.removeItem(k));
   });
 });
 
@@ -180,6 +185,69 @@ test("the player's name is shown as text, not HTML", ()=>{
   const el = renderCaptainStatsSection();
   assert(!el.querySelector('img'), 'name must not create elements');
   assert(el.querySelector('.captain-name').textContent.startsWith('<img'), 'name should show as typed');
+});
+
+// A candidate as allyToCandidate() makes it, minus the random look.
+function fruitCandidate(id, roleKey){
+  const fruit = pickUndiscoveredFruit();
+  state.fruitsFound[fruit.key] = true;
+  const c = { id, name:'Test Ally', roleKey, roleLabel:roleKey, bounty:0, fruitKey:fruit.key };
+  state.recruitCandidates.push(c);
+  return c;
+}
+
+test('an ally\'s Magic Fruit is never lost', ()=>{
+  const role = RECRUITABLE_CREW_CLASSES[0].key;
+  const dismissed = fruitCandidate(1, role);
+  dismissCandidate(1);
+  assert(state.unclaimedFruitIds.includes(dismissed.fruitKey), 'a dismissed ally\'s fruit should stay unclaimed');
+  const first = fruitCandidate(2, role);
+  recruitCandidate(2);
+  assert(state.crewFruit[role]===first.fruitKey, 'the first recruit keeps their fruit');
+  const second = fruitCandidate(3, role);
+  recruitCandidate(3);
+  assert(state.crewFruit[role]===first.fruitKey, 'the role keeps its first fruit');
+  assert(state.unclaimedFruitIds.includes(second.fruitKey), 'the second fruit should go unclaimed, not vanish');
+});
+
+test('a second recruit of a role keeps the look the player chose', ()=>{
+  const role = RECRUITABLE_CREW_CLASSES[0].key;
+  state.crewRecruited[role] = true;
+  const chosen = { build:'male_standard', skin:'tone1' };
+  state.crewLook[role] = chosen;
+  state.recruitCandidates.push({ id:9, name:'Twin', roleKey:role, roleLabel:role, bounty:0, look:{ build:'female_heavy', skin:'tone3' } });
+  recruitCandidate(9);
+  assert(state.crewLook[role]===chosen, 'look should not be replaced');
+});
+
+test('the story\'s last beat waits for every order', ()=>{
+  const island = WORLD_MAP.sections.flatMap(s=>s.islands).find(i=>i.hasBoss && i.orders.length>1);
+  // Fill orders until the points goal is met but at least one order is left.
+  for(const o of island.orders){
+    if(islandOrderPoints(island) >= island.pointsRequired) break;
+    state.ordersFulfilled[o.id] = true;
+    state.worldMap.orderPoints[island.id] = islandOrderPoints(island) + o.points;
+  }
+  assert(!islandOrdersComplete(island), 'test needs an order left open');
+  advanceIslandStory(island);
+  assert((state.worldMap.storyStage[island.id]||0) < 3, 'stage 3 must wait for every order');
+  island.orders.forEach(o=>{ state.ordersFulfilled[o.id] = true; });
+  advanceIslandStory(island);
+  assert(state.worldMap.storyStage[island.id]===3, 'stage 3 once every order is done');
+});
+
+test('the Port shelf keeps its other pieces after a purchase', ()=>{
+  const shelf = ()=> seededPick(buildWardrobeShopPool(), 12345, 3, 2).filter(e=>!isAvatarOptionUnlocked(e.opt, e.category)).map(e=>e.opt.key);
+  const before = shelf();
+  assert(before.length>0, 'needs a piece on the shelf');
+  const bought = buildWardrobeShopPool().find(e=>e.opt.key===before[0]);
+  unlockWardrobePiece(bought.category, bought.opt.key);
+  assert(shelf().join()===before.slice(1).join(), `the rest of the shelf should stay put: ${before} -> ${shelf()}`);
+});
+
+test('big numbers round up to the next unit', ()=>{
+  assert(compactNumber(999999)==='1M', `999,999 should read 1M, got ${compactNumber(999999)}`);
+  assert(compactNumber(1500)==='1.5k' && compactNumber(42)==='42', 'small numbers unchanged');
 });
 </script>
 </body>

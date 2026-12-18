@@ -1,5 +1,14 @@
 # Merge Piece — Godot 4.3 port
 
+> **FROZEN (2026-12-18): reference only, do not patch.** This port is a
+> snapshot from 2026-12-10. The web build (`MergePiece/`) has moved on: new
+> screen flow, autosave, 8x10 board, new avatar data. Known problems here
+> (from the 2026-12-17 audit) are left as they are on purpose: the save is
+> not written safely, there is no autosave, a save missing newer fields can
+> crash it, and there are no tests. When the web loop is proven, port again
+> from `docs/screen-flow.md` and the web data; use this folder only to look
+> up how something was done in Godot.
+
 This is a full conversion of the `mergepiece_prototype.html` browser prototype
 into a real Godot 4.3 project, built for a portrait phone target (1080x1920
 design canvas). Every piece of game logic, data, and real art from the

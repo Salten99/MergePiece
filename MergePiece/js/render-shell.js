@@ -72,6 +72,11 @@ function goBack(){
   if(state.place==='sea' && state.worldMap.arrivalPopup && (!state.sheets.length || topSheet()==='island')){
     state.worldMap.arrivalPopup = null; return true;
   }
+  // The waypoint popup: closing it also calls off a paused journey, which
+  // changed nothing yet, so Explore just meets the same event again.
+  if(state.place==='sea' && state.worldMap.activeWaypoint && !state.sheets.length){
+    state.worldMap.activeWaypoint = null; state.worldMap.pendingIslandVisit = null; return true;
+  }
   if(state.sheets.length){ state.sheets.pop(); return true; }
   if(state.place==='sea' && state.seaView==='homeisland'){ state.seaView = 'map'; return true; }
   if(state.place!=='deck'){ state.place = 'deck'; state.seaView = 'map'; return true; }
@@ -162,7 +167,7 @@ function navBadges(){
 /* ---------------- HUD ---------------- */
 // 1234 -> 1.2k, 3400000 -> 3.4M: short enough for the wanted poster.
 function compactNumber(n){
-  if(n>=1e6) return (n/1e6).toFixed(n<1e7?1:0).replace(/\.0$/,'')+'M';
+  if(n>=999.5e3) return (n/1e6).toFixed(n<1e7?1:0).replace(/\.0$/,'')+'M'; // 999,500 rounds to 1M, not 1000k
   if(n>=1e3) return (n/1e3).toFixed(n<1e4?1:0).replace(/\.0$/,'')+'k';
   return String(n);
 }
@@ -294,10 +299,12 @@ function renderSheet(){
   root.innerHTML = '';
   const key = topSheet();
   root.hidden = !key;
-  if(!key) return;
+  if(!key){ renderSheet._last = null; return; }
 
   const sheet = document.createElement('section');
-  sheet.className = 'sheet';
+  // Slide in only when this sheet just opened, not on every re-render.
+  sheet.className = 'sheet' + (key!==renderSheet._last ? ' sheet-enter' : '');
+  renderSheet._last = key;
   sheet.setAttribute('aria-label', sheetTitle(key));
 
   const head = document.createElement('div');

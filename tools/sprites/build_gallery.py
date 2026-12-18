@@ -20,37 +20,9 @@ ICONS = [
                               'canvas:Canvas & Cloth', 'spirits:Spirits & Tobacco']),
 ]
 ICON_SPEC = 'Merge tile icon, 24x24 on the 360x640 grid (shown x3), one per class for all 8 tiers. Cropped to a circle in a 28px tile.'
-PROTO = [
-    ('_closeup.png', 'Customizer close-up and in-game size', 'Left: customizer close-up (x2 on the grid). Right: in-game size (x1 on the grid). Standard and Huge builds share one head, hair and hat.'),
-    ('_preview.png', 'Layer build-up and colour swaps', 'Body, then outfit, hair, hat. Then skin and hair palette swaps, then the Huge build wearing the same hair and hat.'),
-    ('body_standard.png', 'Body: Standard build', '48x72 layer. Skin in reserved key colours (swapped in game).'),
-    ('body_huge.png', 'Body: Huge build', '48x72 layer. Same head box as every build.'),
-    ('outfit_deckhand_standard.png', 'Outfit: Deckhand, Standard', 'Outfits get one file per build.'),
-    ('outfit_deckhand_huge.png', 'Outfit: Deckhand, Huge', 'Same design, fitted to the Huge torso.'),
-    ('hair_spiky.png', 'Hair: Spiky', 'Hair in reserved key colours; one file fits every build.'),
-    ('hat_tricorn.png', 'Hat: Tricorn', 'One file fits every build.'),
-]
-AV = 'Avatar layer, 240x280 canvas aligned to the body crown at (120, 28).'
+# The chibi prototype (avatar.py) and the old 240x280 avatar layers were
+# replaced by the GandalfHardcore base, which must never be in the gallery.
 SECTIONS = [
-    ('avatar', 'Avatar', [
-        *[(f'avatar/body_type{i}.png', f'Body Type {i}', 'Bald base body, skin tone baked in. 240x280.') for i in range(1, 9)],
-        ('avatar/hair_braids.png', 'Hair: Braids', AV + ' Hair needs 3 magenta markers (crown + ears).'),
-        ('avatar/hair_mohawk.png', 'Hair: Mohawk', AV + ' Unlock: launch first Fleet ship.'),
-        ('avatar/hair_crop.png', 'Hair: Short Crop', AV + ' Starter. 3 magenta markers, light/desaturated so the hair-colour slider works.'),
-        ('avatar/hair_waves.png', 'Hair: Long Waves', AV + ' Unlock: Veteran on any Crew role.'),
-        ('avatar/hair_messy.png', 'Hair: Messy Black', AV + ' Unlock: Master on any Crew role.'),
-        ('avatar/hat_bandana.png', 'Hat: Bandana', 'Placeholder 64x64 Mana Seed crop, hidden in game. Redraw at 240x280.'),
-        ('avatar/hat_straw.png', 'Hat: Straw Hat', 'Placeholder 64x64 Mana Seed crop, hidden in game. Redraw at 240x280.'),
-        ('avatar/hat_cap.png', 'Hat: Flat Cap', AV + ' Unlock: recover 3 Ledger Pages.'),
-        ('avatar/hat_tricorn.png', 'Hat: Tricorn', AV + ' Unlock: launch first Fleet ship.'),
-        ('avatar/outfit_vest.png', 'Outfit: Deckhand Vest', 'Placeholder 64x64 crop, hidden in game. Redraw at 240x280; leave skin areas transparent.'),
-        ('avatar/outfit_sailor.png', 'Outfit: Sailor Stripes', 'Placeholder 64x64 crop, hidden in game. Redraw at 240x280.'),
-        ('avatar/outfit_corsair.png', 'Outfit: Corsair Coat', AV + ' Unlock: Master on any Crew role.'),
-        ('avatar/outfit_redvest.png', 'Outfit: Red Vest & Shorts', AV + ' Unlock: merge any Ship part to Legendary.'),
-        *[(f'avatar/weapon_{k}.png', f'Weapon: {n}', AV + ' Held in hand, drawn over everything. Sold in the Shop.')
-          for k, n in (('rusty_cutlass', 'Rusty Cutlass'), ('flintlock', 'Flintlock Pistol'), ('boarding_axe', 'Boarding Axe'),
-                       ('marlinspike', 'Marlinspike'), ('belaying_pin', 'Belaying Pin'), ('dueling_rapier', 'Dueling Rapier'))],
-    ]),
     ('ship', 'Ship dock', [
         ('ship/dock_background.png', 'Dock background', 'Ship tab scene, 1407x768. The flag is painted onto the main sail in code.'),
         *[(f'ship/part_{k}.png', f'Part: {n}', 'Full 1407x768 overlay with only this part drawn, in place over the dock ship. Shown once installed.')
@@ -91,13 +63,6 @@ def main():
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(IMG)
     items = []
-    av = os.path.join(ROOT, 'art', 'generated', 'avatar')
-    for f, n, spec in PROTO:
-        if os.path.exists(os.path.join(av, f)):
-            shutil.copy(os.path.join(av, f), os.path.join(IMG, 'proto__' + f))
-            w, h = Image.open(os.path.join(av, f)).size
-            items.append(dict(id='proto__' + f, sec='proto', grp='Prototype', name=n, status='new', spec=spec,
-                              file='art/generated/avatar/' + f, img='img/proto__' + f, pixel=True, w=w, h=h))
     for track, label, classes in ICONS:
         for kv in classes:
             k, n = kv.split(':')

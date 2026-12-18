@@ -8,14 +8,15 @@ icon on merge tiles, so nothing else is needed to show them.
 Each icon is a 200x200 transparent square (like the Fresh Water set) with
 the item scaled to fit the middle, so the round tile crop never cuts it.
 
-Run from the repo root:  py tools/sprites/export_tier_icons.py
+Run from any folder:  py tools/sprites/export_tier_icons.py
 """
 import os
 from PIL import Image
 
-SRC = os.path.join('art', 'prog icons')
-OUTS = [os.path.join('MergePiece', 'assets', 'items'),
-        os.path.join('MergePieceGodot', 'assets', 'items')]
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+SRC = os.path.join(ROOT, 'art', 'prog icons')
+OUTS = [os.path.join(ROOT, 'MergePiece', 'assets', 'items'),
+        os.path.join(ROOT, 'MergePieceGodot', 'assets', 'items')]
 SIZE, FIT = 200, 164   # canvas, and the box the item is scaled into
 
 # art folder -> (track, class key, file prefix inside transparent/)

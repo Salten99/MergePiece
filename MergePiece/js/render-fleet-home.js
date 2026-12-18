@@ -23,7 +23,7 @@ function renderFleetPage(){
       const input = document.createElement('input');
       input.className = 'fleet-name-input';
       input.value = ship.name;
-      input.oninput = (e)=>{ ship.name = e.target.value; };
+      input.oninput = (e)=>{ ship.name = e.target.value; scheduleSave(); };
       card.appendChild(input);
 
       const select = document.createElement('select');
@@ -41,7 +41,7 @@ function renderFleetPage(){
           select.appendChild(opt);
         }
       });
-      select.onchange = (e)=>{ ship.captain = e.target.value || null; };
+      select.onchange = (e)=>{ ship.captain = e.target.value || null; scheduleSave(); };
       card.appendChild(select);
 
       grid.appendChild(card);
